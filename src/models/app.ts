@@ -1,7 +1,34 @@
 export type Role = "admin" | "guru" | "kepsek";
 export type Page = "dashboard" | "students" | "teachers" | "classes" | "subjects" | "assignments" | "grades" | "attendance" | "achievements" | "monitoring" | "reports" | "security" | "help";
-export type Student = { id: string; nis: string; name: string; className: string; classId?: string; status: string; current: number; previous: number; attendance: number; achievements: number };
-export type Achievement = { id: number | string; student: string; name: string; field: string; level: string; date: string; result: string; status: "Menunggu Verifikasi" | "Perlu Revisi" | "Terverifikasi"; note?: string };
+export type Student = {
+  id: string;
+  nis: string;
+  name: string;
+  className: string;
+  classId?: string;
+  gender?: string;
+  birthDate?: string;
+  address?: string;
+  parentName?: string;
+  phone?: string;
+  status: string;
+  current: number;
+  previous: number;
+  attendance: number;
+  achievements: number;
+};
+export type Achievement = {
+  id: number | string;
+  student: string;
+  name: string;
+  field: string;
+  level: string;
+  date: string;
+  result: string;
+  status: "Menunggu Verifikasi" | "Perlu Revisi" | "Terverifikasi";
+  note?: string;
+  evidence?: string[];
+};
 export type Toast = { type: "success" | "error"; message: string } | null;
 
 export const pages: Page[] = ["dashboard", "students", "teachers", "classes", "subjects", "assignments", "grades", "attendance", "achievements", "monitoring", "reports", "security", "help"];

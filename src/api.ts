@@ -9,7 +9,9 @@ type ApiResponse<T> = {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem("token");
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
+  if (!(init.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   try {
@@ -51,6 +53,16 @@ export type ApiStudent = {
   noTelepon?: string;
 };
 
+export type ApiTeacher = {
+  id: string;
+  nip: string;
+  nama: string;
+  alamat?: string | null;
+  noTelepon?: string | null;
+  user?: { id: string; name: string; email: string; role: "GURU" | "ADMIN"; isActive: boolean } | null;
+  penugasan?: { id: string; kelas?: { id: string; nama: string } | null; mapel?: { id: string; nama: string } }[];
+};
+
 export type ApiAchievement = {
   id: string;
   judul: string;
@@ -61,6 +73,8 @@ export type ApiAchievement = {
   statusVerifikasi: "PENDING" | "DIVERIFIKASI" | "DITOLAK";
   siswa?: { nama: string } | null;
   siswaId?: string;
+  bukti?: { id: string; namaFileAsli: string; ukuranByte: number; mimeType: string }[];
+  catatanVerifikasi?: string | null;
 };
 
 export type ApiClass = {
@@ -70,6 +84,7 @@ export type ApiClass = {
   tahunAjaran: string;
   waliKelasId?: string | null;
   waliKelas?: { id: string; nama: string } | null;
+  _count?: { siswa: number; penugasan: number };
 };
 
 export type ApiSubject = {
@@ -77,6 +92,16 @@ export type ApiSubject = {
   kode: string;
   nama: string;
   kkm: number;
+};
+
+export type ApiAssignment = {
+  id: string;
+  guruId: string;
+  kelasId?: string | null;
+  mataPelajaranId: string;
+  guru: { id: string; nama: string };
+  kelas?: { id: string; nama: string } | null;
+  mapel: { id: string; kode: string; nama: string };
 };
 
 export type ApiGrade = {
@@ -164,7 +189,40 @@ export const api = {
 
   // Kelas & Mapel
   classes: () => request<ApiClass[]>("/kelas"),
+  classDetail: (id: string) => request<ApiClass & { siswa?: ApiStudent[] }> (`/kelas/${id}`),
+  createClass: (data: { nama: string; tingkat: number; tahunAjaran: string; waliKelasId?: string | null }) =>
+    request<ApiClass>("/kelas", { method: "POST", body: JSON.stringify(data) }),
+  updateClass: (id: string, data: { nama: string; tingkat: number; tahunAjaran: string; waliKelasId?: string | null }) =>
+    request<ApiClass>(`/kelas/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteClass: (id: string) => request<null>(`/kelas/${id}`, { method: "DELETE" }),
+  teachers: () => request<ApiTeacher[]>("/guru?limit=100"),
+  teacherDetail: (id: string) => request<ApiTeacher>(`/guru/${id}`),
+  createTeacher: (data: { nip: string; nama: string; alamat?: string; noTelepon?: string; email: string; password: string }) =>
+    request<ApiTeacher>("/guru", { method: "POST", body: JSON.stringify(data) }),
+  updateTeacher: (id: string, data: { nip: string; nama: string; alamat?: string; noTelepon?: string }) =>
+    request<ApiTeacher>(`/guru/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteTeacher: (id: string) => request<null>(`/guru/${id}`, { method: "DELETE" }),
   subjects: () => request<ApiSubject[]>("/mata-pelajaran"),
+  subjectDetail: (id: string) => request<ApiSubject>(`/mata-pelajaran/${id}`),
+  createSubject: (data: { kode: string; nama: string; kkm: number }) =>
+    request<ApiSubject>("/mata-pelajaran", { method: "POST", body: JSON.stringify(data) }),
+  updateSubject: (id: string, data: { kode: string; nama: string; kkm: number }) =>
+    request<ApiSubject>(`/mata-pelajaran/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteSubject: (id: string) => request<null>(`/mata-pelajaran/${id}`, { method: "DELETE" }),
+  assignments: () => request<ApiAssignment[]>("/penugasan"),
+  createAssignment: (data: { guruId: string; kelasId?: string | null; mataPelajaranId: string }) =>
+    request<ApiAssignment>("/penugasan", { method: "POST", body: JSON.stringify(data) }),
+  deleteAssignment: (id: string) => request<null>(`/penugasan/${id}`, { method: "DELETE" }),
+
+  createAchievement: (data: { siswaId: string; judul: string; bidang: string; tingkat: string; peringkat?: string; tanggalPerolehan: string; penyelenggara?: string }) =>
+    request<ApiAchievement>("/prestasi", { method: "POST", body: JSON.stringify(data) }),
+  verifyAchievement: (id: string, status: "DIVERIFIKASI" | "DITOLAK", catatanVerifikasi?: string) =>
+    request<ApiAchievement>(`/prestasi/${id}/verifikasi`, { method: "PATCH", body: JSON.stringify({ status, catatanVerifikasi }) }),
+  uploadAchievementEvidence: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<{ id: string; namaFileAsli: string }>(`/prestasi/${id}/bukti`, { method: "POST", body });
+  },
 
   // Nilai
   grades: (params: { kelasId?: string; mataPelajaranId?: string; periode?: string; jenisNilai?: string; siswaId?: string } = {}) => {

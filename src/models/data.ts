@@ -17,10 +17,37 @@ export const achievementsSeed: Achievement[] = [
 ];
 
 export function mapStudent(student: ApiStudent): Student {
-  return { id: student.id, nis: student.nis, name: student.nama, className: student.kelas?.nama || "Belum ditempatkan", classId: student.kelas?.id, status: "Aktif", current: 0, previous: 0, attendance: 0, achievements: 0 };
+  return {
+    id: student.id,
+    nis: student.nis,
+    name: student.nama,
+    className: student.kelas?.nama || "Belum ditempatkan",
+    classId: student.kelas?.id,
+    gender: student.jenisKelamin,
+    birthDate: student.tanggalLahir?.slice(0, 10),
+    address: student.alamat,
+    parentName: student.namaOrangTua,
+    phone: student.noTelepon,
+    status: "Aktif",
+    current: 0,
+    previous: 0,
+    attendance: 0,
+    achievements: 0,
+  };
 }
 
 export function mapAchievement(achievement: ApiAchievement): Achievement {
   const status = achievement.statusVerifikasi === "DIVERIFIKASI" ? "Terverifikasi" : achievement.statusVerifikasi === "DITOLAK" ? "Perlu Revisi" : "Menunggu Verifikasi";
-  return { id: achievement.id, student: achievement.siswa?.nama || "Siswa", name: achievement.judul, field: achievement.bidang, level: achievement.tingkat, date: new Date(achievement.tanggalPerolehan).toLocaleDateString("id-ID"), result: achievement.peringkat || "-", status };
+  return {
+    id: achievement.id,
+    student: achievement.siswa?.nama || "Siswa",
+    name: achievement.judul,
+    field: achievement.bidang,
+    level: achievement.tingkat,
+    date: new Date(achievement.tanggalPerolehan).toLocaleDateString("id-ID"),
+    result: achievement.peringkat || "-",
+    status,
+    note: achievement.catatanVerifikasi || undefined,
+    evidence: achievement.bukti?.map((item) => item.namaFileAsli),
+  };
 }
