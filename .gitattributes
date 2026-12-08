@@ -17,6 +17,11 @@
 *.ai                 filter=lfs diff=lfs merge=lfs -text
 *.sketch             filter=lfs diff=lfs merge=lfs -text
 
+# Keep web public assets as normal Git files for Vercel static hosting
+public/*.png         !filter !diff !merge
+public/*.ico         !filter !diff !merge
+public/*.webp        !filter !diff !merge
+
 # ---------------------------------------------------------------------------
 # Video
 # ---------------------------------------------------------------------------
