@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import type { Achievement, Role, Student } from "../../models/app";
 import { getAvailableAcademicPeriods, getCurrentAcademicPeriod, type AcademicPeriod } from "../../utils/period";
-import { Badge, Button, Empty, Field, Icon, PageShell } from "../shared";
+import { Badge, Button, DEFAULT_PAGE_SIZE, Empty, Field, Icon, PageShell, Pagination } from "../shared";
 import { api, type ApiClass, type ApiMatrixReportItem, type ApiSubject } from "../../api";
 
 export function ReportsPage({
@@ -35,6 +35,7 @@ export function ReportsPage({
   const [loadingReport, setLoadingReport] = useState(false);
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     setSelectedPeriodLabel(activePeriod.fullLabel);
@@ -218,6 +219,12 @@ export function ReportsPage({
   };
 
   const selectedClassName = classes.find((c) => c.id === selectedClassId)?.nama || "Semua Kelas";
+  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / DEFAULT_PAGE_SIZE)));
+  const paginatedRows = rows.slice((safePage - 1) * DEFAULT_PAGE_SIZE, safePage * DEFAULT_PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [type, selectedClassId, selectedPeriodLabel, rows.length]);
 
   return (
     <PageShell
@@ -317,7 +324,7 @@ export function ReportsPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row, index) => (
+                  {paginatedRows.map((row, index) => (
                     <tr key={index}>
                       {row.map((value, column) => (
                         <td key={`${index}-${column}`}>
@@ -335,6 +342,14 @@ export function ReportsPage({
                 </tbody>
               </table>
             </div>
+          )}
+          {rows.length > 0 && (
+            <Pagination
+              totalItems={rows.length}
+              currentPage={safePage}
+              onPageChange={setPage}
+              itemLabel="baris"
+            />
           )}
         </div>
       ) : (

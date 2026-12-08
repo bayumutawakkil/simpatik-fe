@@ -344,3 +344,86 @@ export function CardSkeleton({ lines = 3 }: { lines?: number }) {
     </div>
   );
 }
+
+export const DEFAULT_PAGE_SIZE = 20;
+
+function getPageNumbers(currentPage: number, totalPages: number): (number | "ellipsis")[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+  if (left > 2) pages.push("ellipsis");
+  for (let p = left; p <= right; p++) pages.push(p);
+  if (right < totalPages - 1) pages.push("ellipsis");
+  pages.push(totalPages);
+  return pages;
+}
+
+export function Pagination({
+  totalItems,
+  currentPage,
+  pageSize = DEFAULT_PAGE_SIZE,
+  onPageChange,
+  itemLabel = "data",
+}: {
+  totalItems: number;
+  currentPage: number;
+  pageSize?: number;
+  onPageChange: (page: number) => void;
+  itemLabel?: string;
+}) {
+  if (totalItems <= 0) return null;
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const start = (safePage - 1) * pageSize + 1;
+  const end = Math.min(totalItems, safePage * pageSize);
+  const pageNumbers = getPageNumbers(safePage, totalPages);
+
+  return (
+    <div className="pagination">
+      <span>
+        Menampilkan {start}–{end} dari {totalItems} {itemLabel}
+      </span>
+      {totalPages > 1 && (
+        <div role="navigation" aria-label="Paginasi data">
+          <button
+            type="button"
+            aria-label="Halaman sebelumnya"
+            disabled={safePage <= 1}
+            onClick={() => onPageChange(safePage - 1)}
+          >
+            ‹
+          </button>
+          {pageNumbers.map((item, idx) =>
+            item === "ellipsis" ? (
+              <span key={`e-${idx}`} className="pagination-ellipsis" aria-hidden="true">
+                …
+              </span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                className={item === safePage ? "active" : ""}
+                aria-current={item === safePage ? "page" : undefined}
+                onClick={() => onPageChange(item)}
+              >
+                {item}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            aria-label="Halaman berikutnya"
+            disabled={safePage >= totalPages}
+            onClick={() => onPageChange(safePage + 1)}
+          >
+            ›
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

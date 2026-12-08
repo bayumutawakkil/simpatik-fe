@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type ApiClass } from "../../api";
 import type { Role, Student } from "../../models/app";
-import { Badge, Button, Empty, Field, Icon, Modal, PageShell } from "../shared";
+import { Badge, Button, DEFAULT_PAGE_SIZE, Empty, Field, Icon, Modal, PageShell, Pagination } from "../shared";
 import { mapStudent } from "../../models/data";
 
 export function StudentsPage({
@@ -17,6 +17,7 @@ export function StudentsPage({
 }) {
   const [query, setQuery] = useState("");
   const [klass, setKlass] = useState("Semua Kelas");
+  const [page, setPage] = useState(1);
   const [classes, setClasses] = useState<ApiClass[]>([]);
   const [modal, setModal] = useState(false);
   const [edit, setEdit] = useState<Student | null>(null);
@@ -34,6 +35,14 @@ export function StudentsPage({
     (klass === "Semua Kelas" || student.className === klass)
     && `${student.name} ${student.nis}`.toLowerCase().includes(query.toLowerCase())
   );
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / DEFAULT_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * DEFAULT_PAGE_SIZE, safePage * DEFAULT_PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, klass]);
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -102,7 +111,7 @@ export function StudentsPage({
             <table>
               <thead><tr><th>Siswa</th><th>Nomor Induk</th><th>Kelas</th><th>Status</th><th>Ringkasan</th><th /></tr></thead>
               <tbody>
-                {filtered.map((student) => (
+                {paginated.map((student) => (
                   <tr key={student.id}>
                     <td><div className="student-cell"><div className="avatar">{student.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}</div><strong>{student.name}</strong></div></td>
                     <td>{student.nis}</td>
@@ -124,7 +133,12 @@ export function StudentsPage({
             </table>
           </div>
         ) : <Empty title="Siswa tidak ditemukan" desc="Coba ubah kata kunci atau filter kelas yang digunakan." />}
-        <div className="pagination"><span>Menampilkan 1–{filtered.length} dari {filtered.length} data</span><div><button disabled>‹</button><button className="active">1</button><button disabled>›</button></div></div>
+        <Pagination
+          totalItems={filtered.length}
+          currentPage={safePage}
+          onPageChange={setPage}
+          itemLabel="siswa"
+        />
       </div>
 
       {modal && (

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type ApiClass, type ApiMonitoringIndicator } from "../../api";
 import type { Student } from "../../models/app";
 import { getAvailableAcademicPeriods, getCurrentAcademicPeriod, type AcademicPeriod } from "../../utils/period";
-import { Badge, Empty, Icon, Modal, PageShell } from "../shared";
+import { Badge, DEFAULT_PAGE_SIZE, Empty, Icon, Modal, PageShell, Pagination } from "../shared";
 import { MiniChart } from "../dashboard/DashboardView";
 
 export function MonitoringPage({
@@ -21,6 +21,7 @@ export function MonitoringPage({
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedPeriod, setSelectedPeriod] = useState(activePeriod.fullLabel);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [indicators, setIndicators] = useState<ApiMonitoringIndicator[]>([]);
   const [drops, setDrops] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -119,6 +120,14 @@ export function MonitoringPage({
     );
   }, [indicators, studentById, drops, query]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [query, selectedClassId, selectedPeriod]);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / DEFAULT_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = rows.slice((safePage - 1) * DEFAULT_PAGE_SIZE, safePage * DEFAULT_PAGE_SIZE);
+
   const openDetail = (row: (typeof rows)[number]) => {
     setDetailTarget(row);
     setDetailTab("Ringkasan");
@@ -203,7 +212,7 @@ export function MonitoringPage({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((s) => (
+                {paginatedRows.map((s) => (
                   <tr key={s.id}>
                     <td>
                       <div className="student-cell">
@@ -235,6 +244,14 @@ export function MonitoringPage({
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && rows.length > 0 && (
+          <Pagination
+            totalItems={rows.length}
+            currentPage={safePage}
+            onPageChange={setPage}
+            itemLabel="siswa"
+          />
         )}
       </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type React from "react";
 import type { Student } from "../../models/app";
-import { Badge, Button, Empty, Field, Icon, PageShell } from "../shared";
+import { Badge, Button, DEFAULT_PAGE_SIZE, Empty, Field, Icon, PageShell, Pagination } from "../shared";
 import { MiniChart } from "../dashboard/DashboardView";
 import { api, type ApiAttendance, type ApiClass, type ApiGrade, type ApiSubject } from "../../api";
 import { formatIndonesianDateFromIso, formatIsoDate, getCurrentAcademicPeriod, type AcademicPeriod } from "../../utils/period";
@@ -41,6 +41,7 @@ export function GradesPage({
   const [loadingGrades, setLoadingGrades] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     setSelectedAssessment(activePeriod.fullLabel);
@@ -98,6 +99,13 @@ export function GradesPage({
       (s) => s.classId === selectedClassId || (currentClass && s.className === currentClass.nama)
     );
   }, [students, selectedClassId, currentClass]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedClassId, selectedSubjectId, selectedJenis]);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(scoped.length / DEFAULT_PAGE_SIZE)));
+  const paginatedScoped = scoped.slice((safePage - 1) * DEFAULT_PAGE_SIZE, safePage * DEFAULT_PAGE_SIZE);
 
   const loadGrades = async () => {
     if (!selectedClassId || !selectedSubjectId) return;
@@ -303,7 +311,7 @@ export function GradesPage({
                   <tr><th>Siswa</th><th>NIS</th><th>Nilai saat ini</th><th>Status Ketuntasan</th></tr>
                 </thead>
                 <tbody>
-                  {scoped.map((s) => {
+                  {paginatedScoped.map((s) => {
                     const val = values[s.id] ?? "";
                     const hasVal = val !== "";
                     return (
@@ -349,6 +357,14 @@ export function GradesPage({
                 </tbody>
               </table>
             </div>
+          )}
+          {!loadingMeta && !loadingGrades && scoped.length > 0 && (
+            <Pagination
+              totalItems={scoped.length}
+              currentPage={safePage}
+              onPageChange={setPage}
+              itemLabel="siswa"
+            />
           )}
           {!readOnly && (
             <div className="savebar">
@@ -404,6 +420,7 @@ export function AttendancePage({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
@@ -437,6 +454,13 @@ export function AttendancePage({
       (s) => s.classId === selectedClassId || (currentClass && s.className === currentClass.nama)
     );
   }, [students, selectedClassId, currentClass]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedClassId, selectedSubjectId, tab]);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(scoped.length / DEFAULT_PAGE_SIZE)));
+  const paginatedScoped = scoped.slice((safePage - 1) * DEFAULT_PAGE_SIZE, safePage * DEFAULT_PAGE_SIZE);
 
   const loadAttendanceData = async () => {
     if (!selectedClassId || !selectedSubjectId) return;
@@ -641,7 +665,7 @@ export function AttendancePage({
               <Empty title="Belum ada siswa di kelas ini" desc="Pilih kelas lain atau pastikan siswa telah ditempatkan." />
             ) : (
               <div className="attendance-list">
-                {scoped.map((s) => (
+                {paginatedScoped.map((s) => (
                   <div className="attendance-row" key={s.id}>
                     <div className="student-cell">
                       <div className="avatar" aria-hidden="true">{s.name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</div>
@@ -663,6 +687,14 @@ export function AttendancePage({
                 ))}
               </div>
             )}
+            {!loading && scoped.length > 0 && (
+              <Pagination
+                totalItems={scoped.length}
+                currentPage={safePage}
+                onPageChange={setPage}
+                itemLabel="siswa"
+              />
+            )}
             <div className="savebar">
               <span>
                 {Object.keys(statuses).length < scoped.length
@@ -683,7 +715,7 @@ export function AttendancePage({
             <Empty title="Belum ada data kehadiran" desc="Belum ada data kehadiran tercatat untuk kelas dan mata pelajaran ini." />
           ) : (
             <div className="history-list">
-              {scoped.map((s) => {
+              {paginatedScoped.map((s) => {
                 const stats = rekapByStudent.get(s.id) ?? { total: 0, hadir: 0 };
                 const pct = stats.total ? Math.round((stats.hadir / stats.total) * 100) : 100;
                 return (
@@ -701,6 +733,14 @@ export function AttendancePage({
                 );
               })}
             </div>
+          )}
+          {!loading && scoped.length > 0 && (
+            <Pagination
+              totalItems={scoped.length}
+              currentPage={safePage}
+              onPageChange={setPage}
+              itemLabel="siswa"
+            />
           )}
         </div>
       )}

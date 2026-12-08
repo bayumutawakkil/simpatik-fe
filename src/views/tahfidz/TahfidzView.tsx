@@ -11,7 +11,7 @@ import {
 import type { Role, Student } from "../../models/app";
 import type { AcademicPeriod } from "../../utils/period";
 import { StatCard } from "../dashboard/DashboardView";
-import { Badge, Button, Empty, Field, PageShell } from "../shared";
+import { Badge, Button, CardSkeleton, DEFAULT_PAGE_SIZE, Empty, Field, PageShell, Pagination } from "../shared";
 
 const STATUS_LABEL: Record<ApiSetoranTahfidz["status"], string> = {
   LANCAR: "Lancar",
@@ -66,99 +66,167 @@ export function SurahAyatPicker({
   ayatSelesai: number;
   onChange: (next: { surahMulaiId: number; ayatMulai: number; surahSelesaiId: number; ayatSelesai: number }) => void;
 }) {
+  const [crossSurah, setCrossSurah] = useState(surahMulaiId !== surahSelesaiId);
   const mulaiSurah = surahList.find((s) => s.id === surahMulaiId);
   const selesaiSurah = surahList.find((s) => s.id === surahSelesaiId);
   const maxMulai = mulaiSurah?.jumlahAyat ?? 286;
   const maxSelesai = selesaiSurah?.jumlahAyat ?? 286;
+  const sameSurah = !crossSurah && surahMulaiId === surahSelesaiId;
+  const ayatCount = sameSurah ? Math.max(1, ayatSelesai - ayatMulai + 1) : null;
+
+  const setQuickCount = (count: number) => {
+    setCrossSurah(false);
+    const targetEnd = Math.min(maxMulai, ayatMulai + count - 1);
+    onChange({
+      surahMulaiId,
+      ayatMulai,
+      surahSelesaiId: surahMulaiId,
+      ayatSelesai: targetEnd,
+    });
+  };
 
   return (
-    <div className="four-filters">
-      <Field label="Surah Mulai">
-        <select
-          aria-label="Surah Mulai"
-          value={surahMulaiId}
-          onChange={(e) => {
-            const nextId = Number(e.target.value);
-            const s = surahList.find((item) => item.id === nextId);
-            const maxAyat = s?.jumlahAyat ?? 1;
-            const nextAyatMulai = Math.min(Math.max(1, ayatMulai), maxAyat);
-            const nextSelesaiId = nextId > surahSelesaiId ? nextId : surahSelesaiId;
-            const s2 = surahList.find((item) => item.id === nextSelesaiId);
-            const nextAyatSelesai = nextSelesaiId === nextId
-              ? Math.max(nextAyatMulai, Math.min(ayatSelesai, maxAyat))
-              : Math.min(ayatSelesai, s2?.jumlahAyat ?? 1);
-            onChange({
-              surahMulaiId: nextId,
-              ayatMulai: nextAyatMulai,
-              surahSelesaiId: nextSelesaiId,
-              ayatSelesai: nextAyatSelesai,
-            });
-          }}
-        >
-          {surahList.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.id}. {s.nama} ({s.jumlahAyat} ayat)
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Ayat Mulai" hint={`Maks ${maxMulai}`}>
-        <input
-          type="number"
-          aria-label="Ayat Mulai"
-          min={1}
-          max={maxMulai}
-          value={ayatMulai}
-          onChange={(e) => {
-            const val = Math.min(maxMulai, Math.max(1, Number(e.target.value) || 1));
-            onChange({
-              surahMulaiId,
-              ayatMulai: val,
-              surahSelesaiId,
-              ayatSelesai: surahMulaiId === surahSelesaiId && ayatSelesai < val ? val : ayatSelesai,
-            });
-          }}
-        />
-      </Field>
-      <Field label="Surah Selesai">
-        <select
-          aria-label="Surah Selesai"
-          value={surahSelesaiId}
-          onChange={(e) => {
-            const nextId = Number(e.target.value);
-            const s2 = surahList.find((item) => item.id === nextId);
-            const max2 = s2?.jumlahAyat ?? 1;
-            onChange({
-              surahMulaiId,
-              ayatMulai,
-              surahSelesaiId: nextId,
-              ayatSelesai: Math.min(Math.max(1, ayatSelesai), max2),
-            });
-          }}
-        >
-          {surahList
-            .filter((s) => s.id >= surahMulaiId)
-            .map((s) => (
+    <div className="stack-form">
+      <div className={crossSurah ? "four-filters" : "tahfidz-ayat-grid"}>
+        <Field label={crossSurah ? "Surah Mulai" : "Surah"}>
+          <select
+            aria-label="Surah Mulai"
+            value={surahMulaiId}
+            onChange={(e) => {
+              const nextId = Number(e.target.value);
+              const s = surahList.find((item) => item.id === nextId);
+              const maxAyat = s?.jumlahAyat ?? 1;
+              const nextAyatMulai = Math.min(Math.max(1, ayatMulai), maxAyat);
+              const nextSelesaiId = crossSurah
+                ? nextId > surahSelesaiId
+                  ? nextId
+                  : surahSelesaiId
+                : nextId;
+              const s2 = surahList.find((item) => item.id === nextSelesaiId);
+              const nextAyatSelesai =
+                nextSelesaiId === nextId
+                  ? Math.max(nextAyatMulai, Math.min(ayatSelesai, maxAyat))
+                  : Math.min(ayatSelesai, s2?.jumlahAyat ?? 1);
+              onChange({
+                surahMulaiId: nextId,
+                ayatMulai: nextAyatMulai,
+                surahSelesaiId: nextSelesaiId,
+                ayatSelesai: nextAyatSelesai,
+              });
+            }}
+          >
+            {surahList.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.id}. {s.nama} ({s.jumlahAyat} ayat)
               </option>
             ))}
-        </select>
-      </Field>
-      <Field label="Ayat Selesai" hint={`Maks ${maxSelesai}`}>
-        <input
-          type="number"
-          aria-label="Ayat Selesai"
-          min={surahMulaiId === surahSelesaiId ? ayatMulai : 1}
-          max={maxSelesai}
-          value={ayatSelesai}
-          onChange={(e) => {
-            const minVal = surahMulaiId === surahSelesaiId ? ayatMulai : 1;
-            const val = Math.min(maxSelesai, Math.max(minVal, Number(e.target.value) || minVal));
-            onChange({ surahMulaiId, ayatMulai, surahSelesaiId, ayatSelesai: val });
-          }}
-        />
-      </Field>
+          </select>
+        </Field>
+        <Field label="Ayat Mulai" hint={`1–${maxMulai}`}>
+          <input
+            type="number"
+            aria-label="Ayat Mulai"
+            min={1}
+            max={maxMulai}
+            value={ayatMulai}
+            onChange={(e) => {
+              const val = Math.min(maxMulai, Math.max(1, Number(e.target.value) || 1));
+              onChange({
+                surahMulaiId,
+                ayatMulai: val,
+                surahSelesaiId,
+                ayatSelesai: surahMulaiId === surahSelesaiId && ayatSelesai < val ? val : ayatSelesai,
+              });
+            }}
+          />
+        </Field>
+        {crossSurah && (
+          <Field label="Surah Selesai">
+            <select
+              aria-label="Surah Selesai"
+              value={surahSelesaiId}
+              onChange={(e) => {
+                const nextId = Number(e.target.value);
+                const s2 = surahList.find((item) => item.id === nextId);
+                const max2 = s2?.jumlahAyat ?? 1;
+                onChange({
+                  surahMulaiId,
+                  ayatMulai,
+                  surahSelesaiId: nextId,
+                  ayatSelesai: Math.min(Math.max(1, ayatSelesai), max2),
+                });
+              }}
+            >
+              {surahList
+                .filter((s) => s.id >= surahMulaiId)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.id}. {s.nama} ({s.jumlahAyat} ayat)
+                  </option>
+                ))}
+            </select>
+          </Field>
+        )}
+        <Field label={crossSurah ? "Ayat Selesai" : "Sampai Ayat"} hint={`Maks ${maxSelesai}`}>
+          <input
+            type="number"
+            aria-label="Ayat Selesai"
+            min={surahMulaiId === surahSelesaiId ? ayatMulai : 1}
+            max={maxSelesai}
+            value={ayatSelesai}
+            onChange={(e) => {
+              const minVal = surahMulaiId === surahSelesaiId ? ayatMulai : 1;
+              const val = Math.min(maxSelesai, Math.max(minVal, Number(e.target.value) || minVal));
+              onChange({ surahMulaiId, ayatMulai, surahSelesaiId, ayatSelesai: val });
+            }}
+          />
+        </Field>
+      </div>
+      <div className="tahfidz-ayat-helpers">
+        <div className="preset-chips">
+          {ayatCount !== null && <span className="ayat-count-pill">{ayatCount} ayat dipilih</span>}
+          <button type="button" className="preset-btn" onClick={() => setQuickCount(5)}>
+            5 Ayat
+          </button>
+          <button type="button" className="preset-btn" onClick={() => setQuickCount(10)}>
+            10 Ayat
+          </button>
+          <button
+            type="button"
+            className="preset-btn"
+            onClick={() => {
+              setCrossSurah(false);
+              onChange({
+                surahMulaiId,
+                ayatMulai: 1,
+                surahSelesaiId: surahMulaiId,
+                ayatSelesai: maxMulai,
+              });
+            }}
+          >
+            1 Surah Penuh
+          </button>
+        </div>
+        <label className="cross-surah-toggle">
+          <input
+            type="checkbox"
+            checked={crossSurah}
+            onChange={(e) => {
+              const enabled = e.target.checked;
+              setCrossSurah(enabled);
+              if (!enabled) {
+                onChange({
+                  surahMulaiId,
+                  ayatMulai,
+                  surahSelesaiId: surahMulaiId,
+                  ayatSelesai: Math.max(ayatMulai, Math.min(ayatSelesai, maxMulai)),
+                });
+              }
+            }}
+          />
+          <span>Lintas surah</span>
+        </label>
+      </div>
     </div>
   );
 }
@@ -213,9 +281,11 @@ export function TahfidzView({
   const [siswaProgress, setSiswaProgress] = useState<ApiTahfidzProgress | null>(null);
   const [loadingProgress, setLoadingProgress] = useState(false);
 
-  // Riwayat filter
+  // Riwayat filter & paginasi
   const [filterSiswaId, setFilterSiswaId] = useState("");
   const [filterJenis, setFilterJenis] = useState("");
+  const [progresPage, setProgresPage] = useState(1);
+  const [riwayatPage, setRiwayatPage] = useState(1);
 
   // Admin Halaqah & Target form state
   const [newHalaqahNama, setNewHalaqahNama] = useState("");
@@ -301,6 +371,14 @@ export function TahfidzView({
       .finally(() => setLoadingProgress(false));
   }, [selectedProgresSiswaId, period?.semesterId]);
 
+  useEffect(() => {
+    setProgresPage(1);
+  }, [selectedKelasId]);
+
+  useEffect(() => {
+    setRiwayatPage(1);
+  }, [filterSiswaId, filterJenis]);
+
   const filteredSetoran = useMemo(() => {
     return setoranList.filter((item) => {
       if (filterSiswaId && item.siswaId !== filterSiswaId) return false;
@@ -308,6 +386,21 @@ export function TahfidzView({
       return true;
     });
   }, [setoranList, filterSiswaId, filterJenis]);
+
+  const safeProgresPage = Math.min(progresPage, Math.max(1, Math.ceil(kelasSummary.length / DEFAULT_PAGE_SIZE)));
+  const paginatedKelasSummary = kelasSummary.slice((safeProgresPage - 1) * DEFAULT_PAGE_SIZE, safeProgresPage * DEFAULT_PAGE_SIZE);
+
+  const safeRiwayatPage = Math.min(riwayatPage, Math.max(1, Math.ceil(filteredSetoran.length / DEFAULT_PAGE_SIZE)));
+  const paginatedSetoran = filteredSetoran.slice((safeRiwayatPage - 1) * DEFAULT_PAGE_SIZE, safeRiwayatPage * DEFAULT_PAGE_SIZE);
+
+  const previewNilaiAkhir = Math.round((nilaiTajwid * 0.3 + nilaiMakhraj * 0.3 + nilaiKelancaran * 0.4) * 10) / 10;
+
+  const applyScorePreset = (score: number, status: "LANCAR" | "PERLU_PERBAIKAN" | "ULANG") => {
+    setNilaiTajwid(score);
+    setNilaiMakhraj(score);
+    setNilaiKelancaran(score);
+    setStatusSetoran(status);
+  };
 
   const handleSubmitSetoran = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -466,7 +559,7 @@ export function TahfidzView({
       </div>
 
       {loading ? (
-        <div className="card padded">Memuat data modul Tahfidz...</div>
+        <CardSkeleton lines={4} />
       ) : (
         <>
           {tab === "input" && !isReadOnly && (
@@ -474,77 +567,145 @@ export function TahfidzView({
               <div className="card-head">
                 <div>
                   <h2>Catat Setoran Hafalan</h2>
-                  <p>Nilai akhir dihitung otomatis dengan bobot Tajwid 30%, Makhraj 30%, Kelancaran 40%.</p>
+                  <p>Pilih siswa, rentang ayat, lalu tentukan nilai &amp; status kelulusan.</p>
+                </div>
+                <span className="score-preview-pill">Nilai Akhir: {previewNilaiAkhir}</span>
+              </div>
+
+              <div className="tahfidz-form-section">
+                <div className="tahfidz-section-head">
+                  <strong>1. Identitas Setoran</strong>
+                </div>
+                <div className="two-filters">
+                  <Field label="Siswa">
+                    <select aria-label="Siswa" value={siswaId} onChange={(e) => setSiswaId(e.target.value)} required>
+                      {students.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} ({s.className})
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Jenis Setoran">
+                    <div className="segmented-control" role="group" aria-label="Jenis Setoran">
+                      <button
+                        type="button"
+                        className={jenis === "ZIYADAH" ? "active" : ""}
+                        aria-pressed={jenis === "ZIYADAH"}
+                        onClick={() => setJenis("ZIYADAH")}
+                      >
+                        Ziyadah (Baru)
+                      </button>
+                      <button
+                        type="button"
+                        className={jenis === "MURAJAAH" ? "active" : ""}
+                        aria-pressed={jenis === "MURAJAAH"}
+                        onClick={() => setJenis("MURAJAAH")}
+                      >
+                        Muraja'ah (Ulang)
+                      </button>
+                    </div>
+                  </Field>
+                </div>
+                <div className={halaqahList.length > 0 ? "two-filters" : "single-filter"}>
+                  <Field label="Tanggal Setoran">
+                    <input type="date" aria-label="Tanggal Setoran" value={tanggal} onChange={(e) => setTanggal(e.target.value)} required />
+                  </Field>
+                  {halaqahList.length > 0 && (
+                    <Field label="Halaqah (Opsional)">
+                      <select aria-label="Halaqah" value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)}>
+                        <option value="">-- Tanpa Halaqah Khusus --</option>
+                        {halaqahList.map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {h.nama} ({h.muhafiz?.nama || "Muhafiz"})
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  )}
                 </div>
               </div>
 
-              <div className="four-filters">
-                <Field label="Siswa">
-                  <select aria-label="Siswa" value={siswaId} onChange={(e) => setSiswaId(e.target.value)} required>
-                    {students.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.className})
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Halaqah (Opsional)">
-                  <select aria-label="Halaqah" value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)}>
-                    <option value="">-- Tanpa Halaqah Khusus --</option>
-                    {halaqahList.map((h) => (
-                      <option key={h.id} value={h.id}>
-                        {h.nama} ({h.muhafiz?.nama || "Muhafiz"})
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Tanggal Setoran">
-                  <input type="date" aria-label="Tanggal Setoran" value={tanggal} onChange={(e) => setTanggal(e.target.value)} required />
-                </Field>
-                <Field label="Jenis Setoran">
-                  <select aria-label="Jenis Setoran" value={jenis} onChange={(e) => setJenis(e.target.value as "ZIYADAH" | "MURAJAAH")}>
-                    <option value="ZIYADAH">Ziyadah (Hafalan Baru)</option>
-                    <option value="MURAJAAH">Muraja'ah (Mengulang)</option>
-                  </select>
-                </Field>
-              </div>
-
               {surahList.length > 0 && (
-                <SurahAyatPicker
-                  surahList={surahList}
-                  surahMulaiId={range.surahMulaiId}
-                  ayatMulai={range.ayatMulai}
-                  surahSelesaiId={range.surahSelesaiId}
-                  ayatSelesai={range.ayatSelesai}
-                  onChange={setRange}
-                />
+                <div className="tahfidz-form-section">
+                  <div className="tahfidz-section-head">
+                    <strong>2. Bacaan (Surah &amp; Ayat)</strong>
+                  </div>
+                  <SurahAyatPicker
+                    surahList={surahList}
+                    surahMulaiId={range.surahMulaiId}
+                    ayatMulai={range.ayatMulai}
+                    surahSelesaiId={range.surahSelesaiId}
+                    ayatSelesai={range.ayatSelesai}
+                    onChange={setRange}
+                  />
+                </div>
               )}
 
-              <div className="four-filters">
-                <Field label="Nilai Tajwid (0-100)">
-                  <input type="number" aria-label="Nilai Tajwid" min={0} max={100} value={nilaiTajwid} onChange={(e) => setNilaiTajwid(Number(e.target.value))} />
-                </Field>
-                <Field label="Nilai Makhraj (0-100)">
-                  <input type="number" aria-label="Nilai Makhraj" min={0} max={100} value={nilaiMakhraj} onChange={(e) => setNilaiMakhraj(Number(e.target.value))} />
-                </Field>
-                <Field label="Nilai Kelancaran (0-100)">
-                  <input type="number" aria-label="Nilai Kelancaran" min={0} max={100} value={nilaiKelancaran} onChange={(e) => setNilaiKelancaran(Number(e.target.value))} />
-                </Field>
+              <div className="tahfidz-form-section">
+                <div className="tahfidz-section-head">
+                  <strong>3. Penilaian &amp; Kelulusan</strong>
+                  <div className="preset-chips">
+                    <button type="button" className="preset-btn" onClick={() => applyScorePreset(95, "LANCAR")}>
+                      Mumtaz · 95
+                    </button>
+                    <button type="button" className="preset-btn" onClick={() => applyScorePreset(85, "LANCAR")}>
+                      Baik · 85
+                    </button>
+                    <button type="button" className="preset-btn" onClick={() => applyScorePreset(75, "PERLU_PERBAIKAN")}>
+                      Cukup · 75
+                    </button>
+                  </div>
+                </div>
+
                 <Field label="Status Kelulusan">
-                  <select aria-label="Status Kelulusan" value={statusSetoran} onChange={(e) => setStatusSetoran(e.target.value as ApiSetoranTahfidz["status"])}>
-                    <option value="LANCAR">Lancar</option>
-                    <option value="PERLU_PERBAIKAN">Perlu Perbaikan</option>
-                    <option value="ULANG">Ulang</option>
-                  </select>
+                  <div className="status-pills" role="group" aria-label="Status Kelulusan">
+                    <button
+                      type="button"
+                      className={`status-pill lancar ${statusSetoran === "LANCAR" ? "active" : ""}`}
+                      aria-pressed={statusSetoran === "LANCAR"}
+                      onClick={() => setStatusSetoran("LANCAR")}
+                    >
+                      Lancar
+                    </button>
+                    <button
+                      type="button"
+                      className={`status-pill perbaikan ${statusSetoran === "PERLU_PERBAIKAN" ? "active" : ""}`}
+                      aria-pressed={statusSetoran === "PERLU_PERBAIKAN"}
+                      onClick={() => setStatusSetoran("PERLU_PERBAIKAN")}
+                    >
+                      Perlu Perbaikan
+                    </button>
+                    <button
+                      type="button"
+                      className={`status-pill ulang ${statusSetoran === "ULANG" ? "active" : ""}`}
+                      aria-pressed={statusSetoran === "ULANG"}
+                      onClick={() => setStatusSetoran("ULANG")}
+                    >
+                      Ulang
+                    </button>
+                  </div>
+                </Field>
+
+                <div className="three-filters">
+                  <Field label="Tajwid (30%)">
+                    <input type="number" aria-label="Nilai Tajwid" min={0} max={100} value={nilaiTajwid} onChange={(e) => setNilaiTajwid(Number(e.target.value))} />
+                  </Field>
+                  <Field label="Makhraj (30%)">
+                    <input type="number" aria-label="Nilai Makhraj" min={0} max={100} value={nilaiMakhraj} onChange={(e) => setNilaiMakhraj(Number(e.target.value))} />
+                  </Field>
+                  <Field label="Kelancaran (40%)">
+                    <input type="number" aria-label="Nilai Kelancaran" min={0} max={100} value={nilaiKelancaran} onChange={(e) => setNilaiKelancaran(Number(e.target.value))} />
+                  </Field>
+                </div>
+
+                <Field label="Catatan Muhafiz (Opsional)">
+                  <input type="text" placeholder="Contoh: Perhatikan mad thabi'i dan ghunnah" value={catatan} onChange={(e) => setCatatan(e.target.value)} />
                 </Field>
               </div>
 
-              <Field label="Catatan Muhafiz (Opsional)">
-                <input type="text" placeholder="Contoh: Perhatikan mad thabi'i dan ghunnah" value={catatan} onChange={(e) => setCatatan(e.target.value)} />
-              </Field>
-
-              <div className="modal-foot" style={{ padding: 0, borderTop: 0 }}>
-                <Button type="submit" icon="check" disabled={submitting || !students.length}>
+              <div className="modal-foot" style={{ padding: 0, borderTop: 0, background: "transparent" }}>
+                <Button type="submit" icon="check" loading={submitting} disabled={!students.length}>
                   {submitting ? "Menyimpan..." : "Simpan Setoran"}
                 </Button>
               </div>
@@ -605,7 +766,7 @@ export function TahfidzView({
                         </tr>
                       </thead>
                       <tbody>
-                        {kelasSummary.map((row) => (
+                        {paginatedKelasSummary.map((row) => (
                           <tr key={row.siswaId}>
                             <td>{row.nis}</td>
                             <td><strong>{row.nama}</strong></td>
@@ -621,6 +782,12 @@ export function TahfidzView({
                         ))}
                       </tbody>
                     </table>
+                    <Pagination
+                      totalItems={kelasSummary.length}
+                      currentPage={safeProgresPage}
+                      onPageChange={setProgresPage}
+                      itemLabel="siswa"
+                    />
                   </div>
                 )}
               </section>
@@ -713,7 +880,7 @@ export function TahfidzView({
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredSetoran.map((item) => (
+                      {paginatedSetoran.map((item) => (
                         <tr key={item.id}>
                           <td>{new Date(item.tanggal).toLocaleDateString("id-ID")}</td>
                           <td>
@@ -739,6 +906,12 @@ export function TahfidzView({
                       ))}
                     </tbody>
                   </table>
+                  <Pagination
+                    totalItems={filteredSetoran.length}
+                    currentPage={safeRiwayatPage}
+                    onPageChange={setRiwayatPage}
+                    itemLabel="setoran"
+                  />
                 </div>
               )}
             </section>
@@ -801,6 +974,12 @@ export function TahfidzView({
                         ))}
                       </tbody>
                     </table>
+                    <Pagination
+                      totalItems={kelasSummary.length}
+                      currentPage={safeProgresPage}
+                      onPageChange={setProgresPage}
+                      itemLabel="siswa"
+                    />
                   </div>
                 )}
               </section>
@@ -909,6 +1088,12 @@ export function TahfidzView({
                         ))}
                       </tbody>
                     </table>
+                    <Pagination
+                      totalItems={kelasSummary.length}
+                      currentPage={safeProgresPage}
+                      onPageChange={setProgresPage}
+                      itemLabel="siswa"
+                    />
                   </div>
                 )}
               </section>

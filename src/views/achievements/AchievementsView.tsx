@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type React from "react";
 import { api } from "../../api";
 import type { Achievement, Role, Student } from "../../models/app";
 import { mapAchievement } from "../../models/data";
-import { Badge, Button, Empty, Field, Icon, Modal, PageShell } from "../shared";
+import { Badge, Button, DEFAULT_PAGE_SIZE, Empty, Field, Icon, Modal, PageShell, Pagination } from "../shared";
 import { StatCard } from "../dashboard/DashboardView";
 
 const fields = [
@@ -41,10 +41,18 @@ export function AchievementsPage({
   const [add, setAdd] = useState(false);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const list = achievements.filter((achievement) =>
     (status === "Semua Status" || achievement.status === status)
     && `${achievement.student} ${achievement.name}`.toLowerCase().includes(query.toLowerCase())
   );
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, status]);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(list.length / DEFAULT_PAGE_SIZE)));
+  const paginatedList = list.slice((safePage - 1) * DEFAULT_PAGE_SIZE, safePage * DEFAULT_PAGE_SIZE);
 
   const update = async (nextStatus: "DITOLAK" | "DIVERIFIKASI") => {
     if (!selected) return;
@@ -140,7 +148,7 @@ export function AchievementsPage({
             <table>
               <thead><tr><th>Siswa</th><th>Prestasi</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th /></tr></thead>
               <tbody>
-                {list.map((achievement) => (
+                {paginatedList.map((achievement) => (
                   <tr key={achievement.id}>
                     <td><strong>{achievement.student}</strong></td>
                     <td><strong>{achievement.name}</strong><small className="cell-sub">{achievement.result}</small></td>
@@ -154,6 +162,14 @@ export function AchievementsPage({
             </table>
           </div>
         ) : <Empty title="Belum ada pengajuan" desc="Pengajuan prestasi akan muncul di sini." />}
+        {list.length > 0 && (
+          <Pagination
+            totalItems={list.length}
+            currentPage={safePage}
+            onPageChange={setPage}
+            itemLabel="prestasi"
+          />
+        )}
       </div>
 
       {selected && (

@@ -54,6 +54,10 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
+  /* Scrollbar */
+  --scrollbar-thumb: rgba(15, 118, 87, 0.24);
+  --scrollbar-thumb-hover: rgba(15, 118, 87, 0.44);
+
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -101,10 +105,44 @@
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.34);
   --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  --scrollbar-thumb: rgba(142, 163, 153, 0.28);
+  --scrollbar-thumb-hover: rgba(39, 168, 125, 0.55);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background-color 150ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 body {
@@ -765,6 +803,15 @@ textarea::placeholder {
 .sidebar nav {
   overflow-y: auto;
   padding-right: 2px;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.sidebar nav::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.sidebar nav::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.42);
 }
 
 .nav-group {
@@ -1903,6 +1950,16 @@ tbody tr:last-child td {
   color: #fff;
 }
 
+.pagination-ellipsis {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 32px;
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+
 .empty {
   text-align: center;
   padding: 56px 20px;
@@ -3016,8 +3073,17 @@ tbody tr:last-child td {
   .form-grid,
   .three-filters,
   .four-filters,
+  .two-filters,
+  .tahfidz-ayat-grid,
   .grade-filters,
   .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .tahfidz-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .status-pills {
     grid-template-columns: 1fr;
   }
   .upload {
@@ -3328,4 +3394,195 @@ tbody tr:last-child td {
 
 .check-chip:hover {
   background: var(--surface-hover);
+}
+
+/* Tahfidz Simplified Input Form */
+.two-filters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.single-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 280px);
+  gap: 12px;
+}
+
+.tahfidz-form-section {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line-subtle);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 13px;
+}
+
+.tahfidz-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tahfidz-section-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.score-preview-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+  height: 42px;
+}
+
+.segmented-control button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.segmented-control button.active {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: var(--shadow-xs);
+}
+
+.tahfidz-ayat-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, 2fr) 1fr 1fr;
+  gap: 12px;
+}
+
+.tahfidz-ayat-helpers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.preset-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ayat-count-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-secondary);
+  border-radius: 99px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 650;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms var(--ease-out);
+}
+
+.preset-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.preset-btn:active {
+  transform: scale(0.96);
+}
+
+.cross-surah-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cross-surah-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.status-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.status-pill {
+  height: 40px;
+  border-radius: 9px;
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms var(--ease-out);
+}
+
+.status-pill:active {
+  transform: scale(0.97);
+}
+
+.status-pill.lancar.active {
+  background: var(--tone-green-bg);
+  border-color: var(--tone-green-fg);
+  color: var(--tone-green-fg);
+}
+
+.status-pill.perbaikan.active {
+  background: var(--tone-amber-bg);
+  border-color: var(--tone-amber-fg);
+  color: var(--tone-amber-fg);
+}
+
+.status-pill.ulang.active {
+  background: var(--tone-red-bg);
+  border-color: var(--tone-red-fg);
+  color: var(--tone-red-fg);
+}
+
+@media (max-width: 720px) {
+  .two-filters,
+  .tahfidz-ayat-grid,
+  .single-filter {
+    grid-template-columns: 1fr;
+  }
 }

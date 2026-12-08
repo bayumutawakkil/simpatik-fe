@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type ApiAssignment, type ApiClass, type ApiSubject, type ApiTeacher } from "../../api";
-import { Badge, Button, Empty, Field, Icon, Modal, PageShell } from "../shared";
+import { Badge, Button, DEFAULT_PAGE_SIZE, Empty, Field, Icon, Modal, PageShell, Pagination } from "../shared";
 
 type MasterType = "teachers" | "classes" | "subjects" | "assignments";
 type MasterRecord = ApiTeacher | ApiClass | ApiSubject | ApiAssignment;
@@ -56,6 +56,7 @@ export function MasterPage({
   const [subjects, setSubjects] = useState<ApiSubject[]>([]);
   const [assignments, setAssignments] = useState<ApiAssignment[]>([]);
   const [query, setQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
@@ -153,6 +154,12 @@ export function MasterPage({
   }), [records, type]);
 
   const filteredRows = rows.filter(({ values }) => values.join(" ").toLowerCase().includes(query.toLowerCase()));
+  const safePage = Math.min(currentPage, Math.max(1, Math.ceil(filteredRows.length / DEFAULT_PAGE_SIZE)));
+  const paginatedRows = filteredRows.slice((safePage - 1) * DEFAULT_PAGE_SIZE, safePage * DEFAULT_PAGE_SIZE);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, type]);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -242,7 +249,7 @@ export function MasterPage({
             <table>
               <thead><tr>{page.heads.map((heading) => <th key={heading}>{heading}</th>)}<th /></tr></thead>
               <tbody>
-                {filteredRows.map((row) => (
+                {paginatedRows.map((row) => (
                   <tr key={recordId(row.record)}>
                     {row.values.map((value, index) => <td key={index}>{index === 0 ? <strong>{value}</strong> : value}</td>)}
                     <td>
@@ -260,6 +267,14 @@ export function MasterPage({
         ) : !loading ? (
           <Empty title={query ? "Data tidak ditemukan" : "Belum ada data"} desc={query ? "Coba ubah kata kunci pencarian." : "Data akan muncul di sini setelah ditambahkan."} />
         ) : null}
+        {filteredRows.length > 0 && (
+          <Pagination
+            totalItems={filteredRows.length}
+            currentPage={safePage}
+            onPageChange={setCurrentPage}
+            itemLabel="data"
+          />
+        )}
       </div>
 
       {open && (

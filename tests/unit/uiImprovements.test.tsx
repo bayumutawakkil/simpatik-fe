@@ -13,6 +13,8 @@ import { Badge, STATUS_TONE } from "../../src/views/shared";
 import { Login } from "../../src/views/auth/LoginView";
 import { Dashboard } from "../../src/views/dashboard/DashboardView";
 import { AppShell } from "../../src/views/layout/AppShell";
+import { StudentsPage } from "../../src/views/students/StudentsView";
+import { api } from "../../src/api";
 import type { Achievement, Student } from "../../src/models/app";
 
 const sampleStudents: Student[] = [
@@ -229,5 +231,44 @@ describe("AppShell Notifications, User Menu, and Menu Consistency", () => {
     expect(notifBtn.querySelector("i")).toBeNull();
     await user.click(notifBtn);
     expect(screen.getByText("Belum ada notifikasi")).toBeInTheDocument();
+  });
+});
+
+describe("StudentsPage 20-Row Pagination", () => {
+  it("menampilkan maksimal 20 siswa per halaman dan berpindah ke halaman 2 saat data > 20", async () => {
+    const user = userEvent.setup();
+    const spy = vi.spyOn(api, "classes").mockResolvedValue([]);
+    const manyStudents: Student[] = Array.from({ length: 25 }, (_, i) => ({
+      id: `st-${i + 1}`,
+      nis: `2026${String(i + 1).padStart(3, "0")}`,
+      name: `Siswa Uji ${i + 1}`,
+      className: "VII-A",
+      status: "Aktif",
+      current: 85,
+      previous: 80,
+      attendance: 95,
+      achievements: 0,
+    }));
+
+    const { rerender } = render(
+      <StudentsPage role="admin" students={manyStudents} setStudents={vi.fn()} notify={vi.fn()} />
+    );
+
+    expect(screen.getByText("Menampilkan 1–20 dari 25 siswa")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(21); // 1 header + 20 data
+    expect(screen.getByRole("navigation", { name: "Paginasi data" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "2" }));
+    expect(screen.getByText("Menampilkan 21–25 dari 25 siswa")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(6); // 1 header + 5 sisa data
+    expect(screen.getByText("Siswa Uji 25")).toBeInTheDocument();
+
+    // Jika <= 20 data, kontrol navigasi halaman tidak muncul
+    rerender(
+      <StudentsPage role="admin" students={manyStudents.slice(0, 20)} setStudents={vi.fn()} notify={vi.fn()} />
+    );
+    expect(screen.getByText("Menampilkan 1–20 dari 20 siswa")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Paginasi data" })).not.toBeInTheDocument();
+    spy.mockRestore();
   });
 });
