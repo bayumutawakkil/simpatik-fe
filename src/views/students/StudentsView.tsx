@@ -81,7 +81,7 @@ export function StudentsPage({
   return (
     <PageShell
       eyebrow={role === "admin" ? "DATA MASTER" : "AKADEMIK"}
-      title={role === "admin" ? "Data Siswa" : "Siswa Saya"}
+      title={role === "admin" ? "Siswa" : "Siswa Saya"}
       desc={role === "admin" ? "Kelola identitas dan penempatan kelas siswa." : "Siswa dari kelas dan mata pelajaran yang Anda ampu."}
       action={role === "admin" && <Button icon="plus" onClick={() => setModal(true)}>Tambah Siswa</Button>}
     >
@@ -89,13 +89,13 @@ export function StudentsPage({
         <div className="filterbar">
           <div className="search">
             <Icon name="search" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama atau NIS siswa..." />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama atau NIS siswa..." aria-label="Cari siswa berdasarkan nama atau NIS" />
           </div>
-          <select value={klass} onChange={(event) => setKlass(event.target.value)}>
+          <select value={klass} onChange={(event) => setKlass(event.target.value)} aria-label="Filter berdasarkan kelas">
             <option>Semua Kelas</option>
             {classes.map((item) => <option key={item.id}>{item.nama}</option>)}
           </select>
-          <span className="result-count">{filtered.length} siswa ditemukan</span>
+          <span className="result-count" aria-live="polite">{filtered.length} siswa ditemukan</span>
         </div>
         {filtered.length ? (
           <div className="table-wrap">

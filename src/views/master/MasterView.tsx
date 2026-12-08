@@ -6,7 +6,7 @@ type MasterType = "teachers" | "classes" | "subjects" | "assignments";
 type MasterRecord = ApiTeacher | ApiClass | ApiSubject | ApiAssignment;
 type Detail = { title: string; fields: [string, string][] };
 
-const config: Record<MasterType, { eyebrow: string; title: string; desc: string; button: string; heads: string[] }> = {
+const config: Record<MasterType, { eyebrow: string; title: string; detailTitle?: string; desc: string; button: string; heads: string[] }> = {
   teachers: {
     eyebrow: "DATA MASTER",
     title: "Guru dan Akun",
@@ -16,7 +16,8 @@ const config: Record<MasterType, { eyebrow: string; title: string; desc: string;
   },
   classes: {
     eyebrow: "DATA MASTER",
-    title: "Data Kelas",
+    title: "Kelas",
+    detailTitle: "Detail Data Kelas",
     desc: "Kelola identitas kelas, tahun ajaran, dan wali kelas.",
     button: "Tambah Kelas",
     heads: ["Nama Kelas", "Tingkat", "Tahun Ajaran", "Wali Kelas", "Jumlah Siswa"],
@@ -218,7 +219,7 @@ export function MasterPage({
   };
 
   const showDetail = (row: (typeof rows)[number]) => {
-    setDetail({ title: `Detail ${page.title}`, fields: row.details });
+    setDetail({ title: page.detailTitle ?? `Detail ${page.title}`, fields: row.details });
   };
 
   return (

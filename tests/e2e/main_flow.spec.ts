@@ -53,7 +53,7 @@ test.describe("E2E SIMPATIK Workflows", () => {
     await page.locator("nav a").filter({ hasText: "Siswa" }).first().click();
     await expect(page).toHaveURL(/\/students/);
     await expect(page.locator(".breadcrumb strong")).toHaveText("Siswa");
-    await expect(page.locator(".page-title h1")).toContainText("Data Siswa");
+    await expect(page.locator(".page-title h1")).toContainText("Siswa");
 
     // Navigasi ke Prestasi
     await page.locator("nav a").filter({ hasText: "Prestasi" }).click();
@@ -96,7 +96,7 @@ test.describe("E2E SIMPATIK Workflows", () => {
     await loginAs(page, "admin");
 
     await page.locator("nav a").filter({ hasText: "Siswa" }).first().click();
-    await expect(page.locator(".page-title h1")).toContainText("Data Siswa");
+    await expect(page.locator(".page-title h1")).toContainText("Siswa");
 
     // Pencarian
     const searchInput = page.getByPlaceholder("Cari nama siswa...");
@@ -125,7 +125,7 @@ test.describe("E2E SIMPATIK Workflows", () => {
     await expect(page.locator(".role-card strong")).toContainText("Guru");
 
     // Menu yang harus ada untuk guru
-    await expect(page.locator("nav a").filter({ hasText: "Penilaian" })).toBeVisible();
+    await expect(page.locator("nav a").filter({ hasText: "Nilai Akademik" })).toBeVisible();
     await expect(page.locator("nav a").filter({ hasText: "Kehadiran" })).toBeVisible();
     await expect(page.locator("nav a").filter({ hasText: "Prestasi" })).toBeVisible();
 

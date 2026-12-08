@@ -1,69 +1,140 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { pageToPath, type Page, type Role } from "../../models/app";
+import { api, type ApiNotification } from "../../api";
+import { getPageLabel, pageToPath, rolePages, type Page, type Role } from "../../models/app";
+import { getAvailableAcademicPeriods, getCurrentAcademicPeriod, type AcademicPeriod } from "../../utils/period";
+import { getRoleLabel, getUserDisplayName, getUserInitials, readStoredUser, type SessionUser } from "../../utils/user";
 import { Icon } from "../shared";
 
-const adminMenu = [
-  { page: "dashboard" as Page, label: "Dashboard", icon: "grid" },
-  { page: "students" as Page, label: "Siswa", icon: "users", group: "DATA MASTER" },
-  { page: "teachers" as Page, label: "Guru dan Akun", icon: "teacher" },
-  { page: "classes" as Page, label: "Kelas", icon: "class" },
-  { page: "subjects" as Page, label: "Mata Pelajaran", icon: "book" },
-  { page: "assignments" as Page, label: "Penugasan Guru", icon: "link" },
-  { page: "achievements" as Page, label: "Prestasi", icon: "award", group: "AKADEMIK" },
-  { page: "monitoring" as Page, label: "Monitoring Siswa", icon: "chart" },
-  { page: "reports" as Page, label: "Laporan", icon: "file" },
-  { page: "security" as Page, label: "Akun dan Keamanan", icon: "shield", group: "PENGATURAN" },
-  { page: "help" as Page, label: "Bantuan", icon: "help" },
+type MenuItem = { page: Page; icon: string; group?: string };
+
+const adminMenu: MenuItem[] = [
+  { page: "dashboard", icon: "grid" },
+  { page: "students", icon: "users", group: "DATA MASTER" },
+  { page: "teachers", icon: "teacher" },
+  { page: "classes", icon: "class" },
+  { page: "subjects", icon: "book" },
+  { page: "assignments", icon: "link" },
+  { page: "academicYears", icon: "calendar" },
+  { page: "parents", icon: "users" },
+  { page: "achievements", icon: "award", group: "AKADEMIK" },
+  { page: "tahfidz", icon: "book" },
+  { page: "monitoring", icon: "chart" },
+  { page: "reports", icon: "file" },
+  { page: "security", icon: "shield", group: "PENGATURAN" },
+  { page: "help", icon: "help" },
 ];
-const guruMenu = [
-  { page: "dashboard" as Page, label: "Dashboard", icon: "grid" },
-  { page: "students" as Page, label: "Siswa Saya", icon: "users" },
-  { page: "grades" as Page, label: "Penilaian", icon: "edit", group: "AKADEMIK" },
-  { page: "attendance" as Page, label: "Kehadiran", icon: "calendar" },
-  { page: "achievements" as Page, label: "Prestasi", icon: "award" },
-  { page: "monitoring" as Page, label: "Monitoring Siswa", icon: "chart" },
-  { page: "reports" as Page, label: "Laporan", icon: "file" },
-  { page: "security" as Page, label: "Akun dan Keamanan", icon: "shield", group: "PENGATURAN" },
-  { page: "help" as Page, label: "Bantuan", icon: "help" },
+
+const guruMenu: MenuItem[] = [
+  { page: "dashboard", icon: "grid" },
+  { page: "students", icon: "users" },
+  { page: "grades", icon: "edit", group: "AKADEMIK" },
+  { page: "attendance", icon: "calendar" },
+  { page: "achievements", icon: "award" },
+  { page: "tahfidz", icon: "book" },
+  { page: "monitoring", icon: "chart" },
+  { page: "reports", icon: "file" },
+  { page: "security", icon: "shield", group: "PENGATURAN" },
+  { page: "help", icon: "help" },
 ];
-const kepsekMenu = [
-  { page: "dashboard" as Page, label: "Dashboard", icon: "grid" },
-  { page: "grades" as Page, label: "Nilai Akademik", icon: "chart", group: "MONITORING AKADEMIK" },
-  { page: "monitoring" as Page, label: "Monitoring Siswa", icon: "chart" },
-  { page: "achievements" as Page, label: "Prestasi", icon: "award" },
-  { page: "reports" as Page, label: "Laporan", icon: "file" },
-  { page: "security" as Page, label: "Akun dan Keamanan", icon: "shield", group: "PENGATURAN" },
-  { page: "help" as Page, label: "Bantuan", icon: "help" },
+
+const kepsekMenu: MenuItem[] = [
+  { page: "dashboard", icon: "grid" },
+  { page: "grades", icon: "chart", group: "MONITORING AKADEMIK" },
+  { page: "monitoring", icon: "chart" },
+  { page: "achievements", icon: "award" },
+  { page: "tahfidz", icon: "book" },
+  { page: "reports", icon: "file" },
+  { page: "security", icon: "shield", group: "PENGATURAN" },
+  { page: "help", icon: "help" },
+];
+
+const ortuMenu: MenuItem[] = [
+  { page: "dashboard-ortu", icon: "grid" },
+  { page: "nilai-anak", icon: "book", group: "AKADEMIK ANAK" },
+  { page: "kehadiran-anak", icon: "calendar" },
+  { page: "prestasi-anak", icon: "award" },
+  { page: "catatan-anak", icon: "edit" },
+  { page: "tahfidz-anak", icon: "book" },
+  { page: "rapor-anak", icon: "file" },
+  { page: "notifikasi", icon: "bell", group: "INFORMASI" },
 ];
 
 export function AppShell({
   role,
+  user,
   page,
-  go,
+  go: _go,
+  period,
+  periodOptions,
+  onPeriodChange,
   children,
 }: {
   role: Role;
+  user?: SessionUser | null;
   page: Page;
-  go: (page: Page) => void;
+  go?: (page: Page) => void;
+  period?: AcademicPeriod;
+  periodOptions?: AcademicPeriod[];
+  onPeriodChange?: (period: AcademicPeriod) => void;
   children: ReactNode;
 }) {
   const [sidebar, setSidebar] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const menu = role === "admin" ? adminMenu : role === "kepsek" ? kepsekMenu : guruMenu;
-  const title = menu.find((item) => item.page === page)?.label || "Dashboard";
+
+  const resolvedUser = user ?? readStoredUser();
+  const displayName = getUserDisplayName(resolvedUser, role);
+  const roleLabel = getRoleLabel(role);
+  const initials = getUserInitials(displayName);
+
+  const activePeriod = period ?? getCurrentAcademicPeriod();
+  const availablePeriods = periodOptions ?? getAvailableAcademicPeriods();
+
+  const [notifications, setNotifications] = useState<ApiNotification[]>([]);
+
+  useEffect(() => {
+    if (typeof api.notifications !== "function") return;
+    api
+      .notifications()
+      .then((res) => setNotifications(res.items || []))
+      .catch(() => {});
+  }, [role]);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotifOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notifOpen]);
+
+  const menu = role === "admin" ? adminMenu : role === "kepsek" ? kepsekMenu : role === "ortu" ? ortuMenu : guruMenu;
+  const unreadNotifications = notifications.filter((n) => !n.dibacaAt);
+  const title = getPageLabel(page, role);
   let lastGroup = "";
 
   return (
     <div className="app-shell">
-      <aside className={`sidebar ${sidebar ? "open" : ""}`}>
+      <aside className={`sidebar ${sidebar ? "open" : ""}`} aria-label="Navigasi utama">
         <div className="sidebar-brand">
           <img className="brand-logo" src="/sdit.png" alt="Yayasan Ishlahul Ummah" />
           <div>
             <strong>SIMPATIK</strong>
             <span>Yayasan Ishlahul Ummah</span>
           </div>
-          <button className="sidebar-close" onClick={() => setSidebar(false)}>
+          <button type="button" className="sidebar-close" aria-label="Tutup menu" onClick={() => setSidebar(false)}>
             ×
           </button>
         </div>
@@ -72,14 +143,13 @@ export function AppShell({
             <Icon name={role === "guru" ? "teacher" : "shield"} />
           </div>
           <div>
-            <span>Masuk sebagai</span>
-            <strong>
-              {role === "admin" ? "Administrator" : role === "kepsek" ? "Kepala Sekolah" : "Guru"}
-            </strong>
+            <span>{displayName !== roleLabel ? `Masuk sebagai · ${roleLabel}` : "Masuk sebagai"}</span>
+            <strong>{displayName}</strong>
           </div>
         </div>
-        <nav>
+        <nav aria-label="Menu">
           {menu.map((item) => {
+            const label = getPageLabel(item.page, role);
             const groupLabel = item.group && item.group !== lastGroup ? item.group : "";
             if (item.group) lastGroup = item.group;
             return (
@@ -91,8 +161,8 @@ export function AppShell({
                   onClick={() => setSidebar(false)}
                 >
                   <Icon name={item.icon} />
-                  <span>{item.label}</span>
-                  {page === item.page && <i />}
+                  <span>{label}</span>
+                  {page === item.page && <i aria-hidden="true" />}
                 </NavLink>
               </div>
             );
@@ -112,7 +182,7 @@ export function AppShell({
       <div className="main-shell">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="menu-button" onClick={() => setSidebar(true)}>
+            <button type="button" className="menu-button" aria-label="Buka menu" aria-expanded={sidebar} onClick={() => setSidebar(true)}>
               <Icon name="menu" />
             </button>
             <div className="breadcrumb">
@@ -123,40 +193,60 @@ export function AppShell({
           </div>
           <div className="topbar-right">
             <div className="period">
-              <span>Tahun Ajaran / Semester</span>
-              <select>
-                <option>2024/2025 · Genap</option>
-                <option>2024/2025 · Ganjil</option>
+              <label htmlFor="period-select">Tahun Ajaran / Semester</label>
+              <select
+                id="period-select"
+                value={activePeriod.value}
+                onChange={(event) => {
+                  const next = availablePeriods.find((item) => item.value === event.target.value);
+                  if (next) onPeriodChange?.(next);
+                }}
+              >
+                {availablePeriods.map((item) => (
+                  <option key={item.value} value={item.value}>{item.label}</option>
+                ))}
               </select>
             </div>
-            <button className="notification">
-              <Icon name="bell" />
-              <i />
-            </button>
+            <div className="notification-wrap" ref={notifRef}>
+              <button
+                type="button"
+                className="notification"
+                aria-label="Notifikasi"
+                aria-expanded={notifOpen}
+                aria-haspopup="true"
+                onClick={() => setNotifOpen((prev) => !prev)}
+              >
+                <Icon name="bell" />
+                {unreadNotifications.length > 0 && <i aria-hidden="true" />}
+              </button>
+              {notifOpen && (
+                <div className="notification-popover" role="region" aria-label="Daftar notifikasi">
+                  <div className="notification-popover-head">
+                    <span>Notifikasi</span>
+                  </div>
+                  {notifications.length > 0 ? (
+                    <div className="notification-popover-empty">{notifications[0].judul}</div>
+                  ) : (
+                    <div className="notification-popover-empty">Belum ada notifikasi</div>
+                  )}
+                </div>
+              )}
+            </div>
             <button
               className="user-menu"
-              onClick={() => navigate(pageToPath["security"])}
+              type="button"
+              aria-label="Buka pengaturan akun"
+              title="Buka pengaturan akun"
+              onClick={() => navigate(role === "ortu" ? pageToPath[rolePages.ortu[0]] : pageToPath.security)}
             >
-              <div className="avatar">
-                {role === "admin" ? "RA" : role === "kepsek" ? "KS" : "AS"}
+              <div className="avatar" aria-hidden="true">
+                {initials}
               </div>
               <div>
-                <strong>
-                  {role === "admin"
-                    ? "Rahmi Ananda"
-                    : role === "kepsek"
-                    ? "Kepala Sekolah"
-                    : "Andi Saputra"}
-                </strong>
-                <span>
-                  {role === "admin"
-                    ? "Administrator"
-                    : role === "kepsek"
-                    ? "Kepala Sekolah"
-                    : "Guru"}
-                </span>
+                <strong>{displayName}</strong>
+                <span>{roleLabel}</span>
               </div>
-              <span>⌄</span>
+              <span aria-hidden="true">⌄</span>
             </button>
           </div>
         </header>

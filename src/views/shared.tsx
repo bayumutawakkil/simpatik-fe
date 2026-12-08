@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useId } from "react";
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const paths: Record<string, React.ReactNode> = {
@@ -26,33 +26,83 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
     alert: <><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></>,
     download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></>,
   };
-  return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name] || paths.grid}</svg>;
+  return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.grid}</svg>;
 }
 
 export function Button({ children, variant = "primary", icon, onClick, type = "button", disabled = false }: { children: React.ReactNode; variant?: "primary" | "secondary" | "ghost" | "danger"; icon?: string; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean }) {
   return <button type={type} className={`btn btn-${variant}`} onClick={onClick} disabled={disabled}>{icon && <Icon name={icon} size={17}/>}<span>{children}</span></button>;
 }
 
+export type BadgeTone = "success" | "danger" | "warning" | "neutral";
+
+export const STATUS_TONE: Record<string, BadgeTone> = {
+  Terverifikasi: "success",
+  Aktif: "success",
+  Hadir: "success",
+  Tuntas: "success",
+  "Perkembangan Baik": "success",
+  Lancar: "success",
+  "Perlu Revisi": "danger",
+  Ulang: "danger",
+  Alpa: "danger",
+  "Tidak Tuntas": "danger",
+  "Kehadiran Rendah": "danger",
+  Kritis: "danger",
+  "Menunggu Verifikasi": "warning",
+  "Perlu Perbaikan": "warning",
+  Izin: "warning",
+  Sakit: "warning",
+  "Nilai Menurun": "warning",
+  "Perlu Perhatian": "warning",
+  Stabil: "neutral",
+  Admin: "neutral",
+  Administrator: "neutral",
+  Guru: "neutral",
+  "Kepala Sekolah": "neutral",
+};
+
 export function Badge({ status }: { status: string }) {
-  const kind =
-    status.includes("Terverifikasi") || status === "Aktif" || status === "Hadir" || status === "Tuntas"
-      ? "success"
-      : status.includes("Revisi") || status === "Alpa" || status === "Tidak Tuntas" || status === "Kehadiran Rendah"
-      ? "danger"
-      : status.includes("Menunggu") || status === "Izin" || status === "Nilai Menurun"
-      ? "warning"
-      : "neutral";
-  return <span className={`badge badge-${kind}`}><span className="badge-dot"/>{status}</span>;
+  const kind: BadgeTone = STATUS_TONE[status] ?? "neutral";
+  return <span className={`badge badge-${kind}`}><span className="badge-dot" aria-hidden="true" />{status}</span>;
 }
 
-export function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
-  return <label className="field"><span>{label}</span>{children}{error && <small className="field-error">{error}</small>}</label>;
+export function Field({
+  label,
+  children,
+  error,
+  hint,
+  errorId,
+  hintId,
+}: {
+  label: string;
+  children: React.ReactNode;
+  error?: string;
+  hint?: string;
+  errorId?: string;
+  hintId?: string;
+}) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+      {hint && <small id={hintId}>{hint}</small>}
+      {error && <small id={errorId} className="field-error" role="alert">{error}</small>}
+    </label>
+  );
 }
 
 export function Modal({ title, children, onClose, footer }: { title: string; children: React.ReactNode; onClose: () => void; footer?: React.ReactNode }) {
-  return <div className="modal-backdrop" onMouseDown={onClose}><div className="modal" onMouseDown={(e) => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">SIMPATIK</span><h2>{title}</h2></div><button className="icon-btn" onClick={onClose}>×</button></div><div className="modal-body">{children}</div>{footer && <div className="modal-foot">{footer}</div>}</div></div>;
+  const titleId = useId();
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+  return <div className="modal-backdrop" onMouseDown={onClose}><div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(e) => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">SIMPATIK</span><h2 id={titleId}>{title}</h2></div><button type="button" className="icon-btn" aria-label="Tutup dialog" onClick={onClose}>×</button></div><div className="modal-body">{children}</div>{footer && <div className="modal-foot">{footer}</div>}</div></div>;
 }
 
-export function Empty({title,desc}:{title:string;desc:string}) { return <div className="empty"><div className="empty-icon"><Icon name="search"/></div><h3>{title}</h3><p>{desc}</p></div>; }
+export function Empty({ title, desc }: { title: string; desc: string }) { return <div className="empty"><div className="empty-icon"><Icon name="search"/></div><h3>{title}</h3><p>{desc}</p></div>; }
 
-export function PageShell({eyebrow,title,desc,action,children}:{eyebrow:string;title:string;desc:string;action?:React.ReactNode;children:React.ReactNode}) { return <div className="page"><div className="page-title"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>{action}</div>{children}</div>; }
+export function PageShell({ eyebrow, title, desc, action, children }: { eyebrow: string; title: string; desc: string; action?: React.ReactNode; children: React.ReactNode }) { return <div className="page"><div className="page-title"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{desc}</p></div>{action}</div>{children}</div>; }

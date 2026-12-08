@@ -147,9 +147,179 @@ export type ApiMatrixReportItem = {
   statusKetuntasan: string;
 };
 
+export type ApiSemester = {
+  id: string;
+  tahunAjaranId: string;
+  nama: "GANJIL" | "GENAP";
+  isAktif: boolean;
+  tahunAjaran?: { id: string; nama: string; tanggalMulai: string; tanggalSelesai: string };
+};
+
+export type ApiTahunAjaran = {
+  id: string;
+  nama: string;
+  tanggalMulai: string;
+  tanggalSelesai: string;
+  semester?: ApiSemester[];
+};
+
+export type ApiBobotNilai = {
+  id?: string;
+  mataPelajaranId?: string | null;
+  harian: number;
+  tugas: number;
+  uts: number;
+  uas: number;
+  mapel?: { id: string; kode: string; nama: string } | null;
+};
+
+export type ApiOrtuChild = {
+  id: string;
+  nis: string;
+  nama: string;
+  jenisKelamin?: string;
+  hubungan: "AYAH" | "IBU" | "WALI";
+  isPrimary: boolean;
+  kelas?: { id: string; nama: string; tingkat: number; tahunAjaran: string } | null;
+  waliKelas?: string | null;
+  status: "BAIK" | "PERHATIAN" | "KRITIS";
+};
+
+export type ApiSurah = {
+  id: number;
+  nama: string;
+  namaArab?: string;
+  jumlahAyat: number;
+  juzMulai: number;
+};
+
+export type ApiJuzBatas = {
+  juz: number;
+  surahMulai: number;
+  ayatMulai: number;
+  surahSelesai: number;
+  ayatSelesai: number;
+  totalAyat: number;
+};
+
+export type ApiSetoranTahfidz = {
+  id: string;
+  siswaId: string;
+  guruId: string;
+  semesterId: string;
+  halaqahId?: string | null;
+  tanggal: string;
+  jenis: "ZIYADAH" | "MURAJAAH";
+  surahMulaiId: number;
+  surahMulaiNama?: string;
+  ayatMulai: number;
+  surahSelesaiId: number;
+  surahSelesaiNama?: string;
+  ayatSelesai: number;
+  jumlahAyat: number;
+  nilaiTajwid: number;
+  nilaiMakhraj: number;
+  nilaiKelancaran: number;
+  nilaiAkhir: number;
+  status: "LANCAR" | "PERLU_PERBAIKAN" | "ULANG";
+  catatan?: string | null;
+  siswa?: { id: string; nis: string; nama: string; kelas?: { id: string; nama: string } };
+  guru?: { id: string; nama: string };
+  surahMulai?: { id: number; nama: string };
+  surahSelesai?: { id: number; nama: string };
+  halaqah?: { id: string; nama: string } | null;
+};
+
+export type ApiHalaqah = {
+  id: string;
+  nama: string;
+  muhafizId: string;
+  semesterId: string;
+  muhafiz?: { id: string; nama: string };
+  anggota?: { siswaId: string; siswa: { id: string; nis: string; nama: string } }[];
+};
+
+export type ApiTargetTahfidz = {
+  id: string;
+  semesterId: string;
+  kelasId?: string | null;
+  siswaId?: string | null;
+  targetAyat: number;
+  keterangan?: string | null;
+  kelas?: { id: string; nama: string } | null;
+  siswa?: { id: string; nis: string; nama: string } | null;
+};
+
+export type ApiTahfidzJuzProgress = {
+  juz: number;
+  totalAyat: number;
+  ayatHafal: number;
+  persentase: number;
+  status: "TUNTAS" | "SEBAGIAN" | "BELUM";
+};
+
+export type ApiTahfidzProgress = {
+  siswa?: { id: string; nis: string; nama: string; kelas?: { id: string; nama: string } | null };
+  totalAyat: number;
+  totalAyatQuran: number;
+  persentaseTotal: number;
+  surahTuntas: number;
+  juzTuntas: number;
+  terakhirSetor: string | null;
+  streakHari: number;
+  perJuz: ApiTahfidzJuzProgress[];
+  perSurah?: { surahId: number; nama: string; totalAyat: number; ayatHafal: number; persentase: number; tuntas: boolean }[];
+  target?: { targetAyat: number; persentaseTarget: number; keterangan?: string | null } | null;
+  riwayatTerakhir: ApiSetoranTahfidz[];
+};
+
+export type ApiOrtuSummary = {
+  rataRataNilai: number;
+  persentaseKehadiran: number;
+  jumlahPrestasi: number;
+  tahfidz: {
+    totalAyat: number;
+    juzTuntas: number;
+    persentaseTotal: number;
+    terakhirSetor: string | null;
+    target?: { targetAyat: number; persentaseTarget: number } | null;
+  } | null;
+  raporTerbit: boolean;
+  catatanTerbaru: { id: string; aspek: string; isi: string; tanggal: string }[];
+};
+
+export type ApiNotification = {
+  id: string;
+  userId: string;
+  siswaId?: string | null;
+  jenis: string;
+  judul: string;
+  isi: string;
+  dibacaAt?: string | null;
+  createdAt: string;
+};
+
+export type ApiNotificationPref = {
+  jenis: string;
+  label: string;
+  aktif: boolean;
+};
+
+export type ApiUserItem = {
+  id: string;
+  name: string;
+  email: string;
+  role: "ADMIN" | "GURU" | "KEPSEK" | "ORANG_TUA";
+  isActive: boolean;
+  mustChangePassword?: boolean;
+};
+
 export const api = {
   login: async (email: string, password: string) => {
-    const res = await request<{ accessToken: string; user: { id: string; role: "ADMIN" | "GURU" | "KEPSEK"; name: string; email: string } }>("/auth/login", {
+    const res = await request<{
+      accessToken: string;
+      user: { id: string; role: "ADMIN" | "GURU" | "KEPSEK" | "ORANG_TUA"; name: string; email: string; mustChangePassword?: boolean };
+    }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
@@ -158,7 +328,10 @@ export const api = {
     }
     return res;
   },
-  me: () => request<{ id: string; name: string; role: "ADMIN" | "GURU" | "KEPSEK"; email: string }>("/auth/me"),
+  me: () =>
+    request<{ id: string; name: string; role: "ADMIN" | "GURU" | "KEPSEK" | "ORANG_TUA"; email: string; mustChangePassword?: boolean }>(
+      "/auth/me"
+    ),
   logout: async () => {
     try {
       await request<null>("/auth/logout", { method: "POST" });
@@ -225,23 +398,25 @@ export const api = {
   },
 
   // Nilai
-  grades: (params: { kelasId?: string; mataPelajaranId?: string; periode?: string; jenisNilai?: string; siswaId?: string } = {}) => {
+  grades: (params: { kelasId?: string; mataPelajaranId?: string; periode?: string; semesterId?: string; jenisNilai?: string; siswaId?: string } = {}) => {
     const query = new URLSearchParams();
     if (params.kelasId) query.set("kelasId", params.kelasId);
     if (params.mataPelajaranId) query.set("mataPelajaranId", params.mataPelajaranId);
+    if (params.semesterId) query.set("semesterId", params.semesterId);
     if (params.periode) query.set("periode", params.periode);
     if (params.jenisNilai) query.set("jenisNilai", params.jenisNilai);
     if (params.siswaId) query.set("siswaId", params.siswaId);
     return request<ApiGrade[]>(`/nilai?${query.toString()}`);
   },
-  saveGrade: (data: { siswaId: string; mataPelajaranId: string; periode?: string; jenisNilai: string; nilai: number; pertemuan?: number }) =>
+  saveGrade: (data: { siswaId: string; mataPelajaranId: string; periode?: string; semesterId?: string; jenisNilai: string; nilai: number; pertemuan?: number }) =>
     request<ApiGrade>("/nilai", { method: "POST", body: JSON.stringify(data) }),
   saveGradeBatch: (items: any[]) =>
     request<ApiGrade[]>("/nilai/batch", { method: "POST", body: JSON.stringify({ items }) }),
   updateGrade: (id: string, nilai: number) =>
     request<ApiGrade>(`/nilai/${id}`, { method: "PUT", body: JSON.stringify({ nilai }) }),
-  averageGrade: (siswaId: string, periode?: string) => {
+  averageGrade: (siswaId: string, periode?: string, semesterId?: string) => {
     const query = new URLSearchParams({ siswaId });
+    if (semesterId) query.set("semesterId", semesterId);
     if (periode) query.set("periode", periode);
     return request<{ perMapel: { mataPelajaranId: string; rataRata: number }[]; keseluruhan: number }>(`/nilai/rata-rata?${query.toString()}`);
   },
@@ -249,10 +424,11 @@ export const api = {
     request<ApiGrade[]>(`/nilai/perkembangan?siswaId=${siswaId}&mataPelajaranId=${mataPelajaranId}`),
 
   // Kehadiran
-  attendance: (params: { kelasId?: string; mataPelajaranId?: string; tanggal?: string; siswaId?: string } = {}) => {
+  attendance: (params: { kelasId?: string; mataPelajaranId?: string; tanggal?: string; semesterId?: string; siswaId?: string } = {}) => {
     const query = new URLSearchParams();
     if (params.kelasId) query.set("kelasId", params.kelasId);
     if (params.mataPelajaranId) query.set("mataPelajaranId", params.mataPelajaranId);
+    if (params.semesterId) query.set("semesterId", params.semesterId);
     if (params.tanggal) query.set("tanggal", params.tanggal);
     if (params.siswaId) query.set("siswaId", params.siswaId);
     return request<ApiAttendance[]>(`/kehadiran?${query.toString()}`);
@@ -261,6 +437,8 @@ export const api = {
     request<ApiAttendance>("/kehadiran", { method: "POST", body: JSON.stringify(data) }),
   saveAttendanceBatch: (items: any[]) =>
     request<ApiAttendance[]>("/kehadiran/batch", { method: "POST", body: JSON.stringify({ items }) }),
+  updateAttendance: (id: string, data: { status: string; keterangan?: string }) =>
+    request<ApiAttendance>(`/kehadiran/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   attendancePercentage: (siswaId: string, mataPelajaranId?: string) => {
     const query = new URLSearchParams({ siswaId });
     if (mataPelajaranId) query.set("mataPelajaranId", mataPelajaranId);
@@ -288,15 +466,19 @@ export const api = {
 
   // Monitoring
   monitoringStudent: (id: string) => request<{ nilai: any[]; kehadiran: any[]; prestasi: any[] }>(`/monitoring/siswa/${id}`),
-  monitoringIndicators: (params: { kelasId?: string; periode?: string } = {}) => {
+  monitoringIndicators: (params: { kelasId?: string; periode?: string; semesterId?: string } = {}) => {
     const query = new URLSearchParams();
     if (params.kelasId) query.set("kelasId", params.kelasId);
+    if (params.semesterId) query.set("semesterId", params.semesterId);
     if (params.periode) query.set("periode", params.periode);
     return request<ApiMonitoringIndicator[]>(`/monitoring/indikator?${query.toString()}`);
   },
-  monitoringDrops: (periode?: string) => {
-    const query = periode ? `?periode=${encodeURIComponent(periode)}` : "";
-    return request<{ siswaId: string; nama: string; penurunan: number }[]>(`/monitoring/penurunan${query}`);
+  monitoringDrops: (periode?: string, semesterId?: string) => {
+    const query = new URLSearchParams();
+    if (semesterId) query.set("semesterId", semesterId);
+    if (periode) query.set("periode", periode);
+    const qs = query.toString();
+    return request<{ siswaId: string; nama: string; penurunan: number }[]>(`/monitoring/penurunan${qs ? `?${qs}` : ""}`);
   },
   monitoringLowAttendance: () => request<{ siswa: ApiStudent; persentase: number }[]>("/monitoring/kehadiran-rendah"),
   monitoringTrends: (siswaId: string) => request<{ nilai: any[]; kehadiran: any[] }>(`/monitoring/tren?siswaId=${siswaId}`),
@@ -316,15 +498,20 @@ export const api = {
   reportGrades: (format = "json") => request<any>(`/laporan/nilai?format=${format}`),
   reportAttendance: (format = "json") => request<any>(`/laporan/kehadiran?format=${format}`),
   reportAchievements: (format = "json") => request<any>(`/laporan/prestasi?format=${format}`),
-  reportMatrix: (kelasId?: string, periode?: string) => {
+  reportMatrix: (kelasId?: string, periode?: string, semesterId?: string) => {
     const params = new URLSearchParams({ mode: "matrix" });
     if (kelasId) params.set("kelasId", kelasId);
+    if (semesterId) params.set("semesterId", semesterId);
     if (periode) params.set("periode", periode);
     return request<ApiMatrixReportItem[]>(`/laporan/nilai?${params.toString()}`);
   },
-  downloadReportPdf: async (siswaId: string, periode?: string) => {
+  downloadReportPdf: async (siswaId: string, periode?: string, semesterId?: string) => {
     const token = localStorage.getItem("token");
-    const url = `${API_URL}/laporan/pdf/rapor/${siswaId}${periode ? `?periode=${encodeURIComponent(periode)}` : ""}`;
+    const params = new URLSearchParams();
+    if (semesterId) params.set("semesterId", semesterId);
+    if (periode) params.set("periode", periode);
+    const qs = params.toString();
+    const url = `${API_URL}/laporan/pdf/rapor/${siswaId}${qs ? `?${qs}` : ""}`;
     const res = await fetch(url, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
@@ -341,4 +528,164 @@ export const api = {
     a.remove();
     URL.revokeObjectURL(blobUrl);
   },
+
+  // Tahun Ajaran, Semester, Naik Kelas, Bobot Nilai
+  academicYears: () => request<ApiTahunAjaran[]>("/tahun-ajaran"),
+  createAcademicYear: (data: { nama: string; tanggalMulai: string; tanggalSelesai: string }) =>
+    request<ApiTahunAjaran>("/tahun-ajaran", { method: "POST", body: JSON.stringify(data) }),
+  updateAcademicYear: (id: string, data: { nama?: string; tanggalMulai?: string; tanggalSelesai?: string }) =>
+    request<ApiTahunAjaran>(`/tahun-ajaran/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteAcademicYear: (id: string) => request<null>(`/tahun-ajaran/${id}`, { method: "DELETE" }),
+  semesters: () => request<ApiSemester[]>("/semester"),
+  activeSemester: () => request<ApiSemester>("/semester/aktif"),
+  createSemester: (data: { tahunAjaranId: string; nama: "GANJIL" | "GENAP" }) =>
+    request<ApiSemester>("/semester", { method: "POST", body: JSON.stringify(data) }),
+  activateSemester: (id: string) =>
+    request<ApiSemester>(`/semester/${id}/aktifkan`, { method: "POST" }),
+  promoteStudents: (data: { siswaIds: string[]; targetKelasId: string; targetSemesterId: string }) =>
+    request<{ totalDipindahkan: number }>("/riwayat-kelas/naik-kelas", { method: "POST", body: JSON.stringify(data) }),
+  gradeWeights: () => request<{ defaultGlobal: ApiBobotNilai; items: ApiBobotNilai[] }>("/bobot-nilai"),
+  saveGradeWeight: (data: { mataPelajaranId?: string | null; harian: number; tugas: number; uts: number; uas: number }) =>
+    request<ApiBobotNilai>("/bobot-nilai", { method: "PUT", body: JSON.stringify(data) }),
+
+  // Manajemen User & Wali Siswa (Admin)
+  users: (role?: string) => request<ApiUserItem[]>(`/users${role ? `?role=${encodeURIComponent(role)}` : ""}`),
+  createUser: (data: { name: string; email: string; password: string; role: string; mustChangePassword?: boolean }) =>
+    request<ApiUserItem>("/users", { method: "POST", body: JSON.stringify(data) }),
+  resetUserPassword: (id: string, newPassword: string) =>
+    request<null>(`/users/${id}/reset-password`, { method: "POST", body: JSON.stringify({ newPassword }) }),
+  studentWali: (siswaId: string) => request<any[]>(`/siswa/${siswaId}/wali`),
+  createWaliSiswa: (data: { userId: string; siswaId: string; hubungan: "AYAH" | "IBU" | "WALI"; isPrimary?: boolean }) =>
+    request<any>("/wali-siswa", { method: "POST", body: JSON.stringify(data) }),
+  deleteWaliSiswa: (id: string) => request<null>(`/wali-siswa/${id}`, { method: "DELETE" }),
+  importParentsCsv: (csv: string) =>
+    request<{ totalDiproses: number; berhasil: any[]; akunBaru: any[]; gagal: any[] }>("/wali-siswa/import-csv", {
+      method: "POST",
+      body: JSON.stringify({ csv }),
+    }),
+  publishRapor: (siswaId: string, semesterId: string) =>
+    request<any>(`/rapor/${siswaId}/${semesterId}/terbitkan`, { method: "POST" }),
+
+  // Portal Orang Tua
+  ortuChildren: () => request<ApiOrtuChild[]>("/ortu/anak"),
+  ortuSummary: (siswaId: string, semesterId?: string) =>
+    request<ApiOrtuSummary>(`/ortu/anak/${siswaId}/ringkasan${semesterId ? `?semesterId=${semesterId}` : ""}`),
+  ortuGrades: (siswaId: string, semesterId?: string) =>
+    request<{ perMapel: any[]; trenSemester: { semesterId: string; label: string; rataRata: number }[] }>(
+      `/ortu/anak/${siswaId}/nilai${semesterId ? `?semesterId=${semesterId}` : ""}`
+    ),
+  ortuAttendance: (siswaId: string, semesterId?: string) =>
+    request<{ rekap: { HADIR: number; SAKIT: number; IZIN: number; ALPA: number; total: number; persentase: number }; riwayat: any[] }>(
+      `/ortu/anak/${siswaId}/kehadiran${semesterId ? `?semesterId=${semesterId}` : ""}`
+    ),
+  ortuAchievements: (siswaId: string) => request<any[]>(`/ortu/anak/${siswaId}/prestasi`),
+  ortuNotes: (siswaId: string) => request<any[]>(`/ortu/anak/${siswaId}/catatan`),
+  ortuTahfidz: (siswaId: string, semesterId?: string) =>
+    request<ApiTahfidzProgress>(`/ortu/anak/${siswaId}/tahfidz${semesterId ? `?semesterId=${semesterId}` : ""}`),
+  ortuDownloadRaporPdf: async (siswaId: string, semesterId: string) => {
+    const token = localStorage.getItem("token");
+    const res = await fetch(`${API_URL}/ortu/anak/${siswaId}/rapor/${semesterId}/pdf`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      let msg = "Rapor belum diterbitkan atau gagal diunduh.";
+      try {
+        const j = await res.json();
+        if (j?.error?.message) msg = j.error.message;
+      } catch {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = `Rapor-Resmi-${siswaId}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(blobUrl);
+  },
+
+  // Tahfidz
+  tahfidzSurah: () => request<ApiSurah[]>("/tahfidz/surah"),
+  tahfidzJuz: () => request<ApiJuzBatas[]>("/tahfidz/juz"),
+  tahfidzSetoran: (params: { siswaId?: string; halaqahId?: string; semesterId?: string; jenis?: string; status?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (params.siswaId) query.set("siswaId", params.siswaId);
+    if (params.halaqahId) query.set("halaqahId", params.halaqahId);
+    if (params.semesterId) query.set("semesterId", params.semesterId);
+    if (params.jenis) query.set("jenis", params.jenis);
+    if (params.status) query.set("status", params.status);
+    const qs = query.toString();
+    return request<ApiSetoranTahfidz[]>(`/tahfidz/setoran${qs ? `?${qs}` : ""}`);
+  },
+  createTahfidzSetoran: (data: {
+    siswaId: string;
+    semesterId?: string;
+    halaqahId?: string | null;
+    guruId?: string;
+    tanggal: string;
+    jenis: "ZIYADAH" | "MURAJAAH";
+    surahMulaiId: number;
+    ayatMulai: number;
+    surahSelesaiId: number;
+    ayatSelesai: number;
+    nilaiTajwid: number;
+    nilaiMakhraj: number;
+    nilaiKelancaran: number;
+    status: "LANCAR" | "PERLU_PERBAIKAN" | "ULANG";
+    catatan?: string | null;
+  }) => request<ApiSetoranTahfidz>("/tahfidz/setoran", { method: "POST", body: JSON.stringify(data) }),
+  updateTahfidzSetoran: (id: string, data: Partial<{
+    tanggal: string;
+    jenis: "ZIYADAH" | "MURAJAAH";
+    surahMulaiId: number;
+    ayatMulai: number;
+    surahSelesaiId: number;
+    ayatSelesai: number;
+    nilaiTajwid: number;
+    nilaiMakhraj: number;
+    nilaiKelancaran: number;
+    status: "LANCAR" | "PERLU_PERBAIKAN" | "ULANG";
+    catatan?: string | null;
+  }>) => request<ApiSetoranTahfidz>(`/tahfidz/setoran/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteTahfidzSetoran: (id: string) => request<null>(`/tahfidz/setoran/${id}`, { method: "DELETE" }),
+  tahfidzProgresSiswa: (siswaId: string, semesterId?: string) =>
+    request<ApiTahfidzProgress>(`/tahfidz/progres/${siswaId}${semesterId ? `?semesterId=${semesterId}` : ""}`),
+  tahfidzProgresKelas: (kelasId: string) =>
+    request<{ siswaId: string; nis: string; nama: string; totalAyat: number; terakhirSetor: string | null; rataRataNilai: number }[]>(
+      `/tahfidz/progres/kelas/${kelasId}`
+    ),
+  tahfidzProgresHalaqah: (halaqahId: string) =>
+    request<{
+      halaqah: { id: string; nama: string; muhafiz?: { id: string; nama: string } };
+      siswa: { siswaId: string; nis: string; nama: string; totalAyat: number; terakhirSetor: string | null; rataRataNilai: number }[];
+    }>(`/tahfidz/progres/halaqah/${halaqahId}`),
+  tahfidzHalaqah: (semesterId?: string) =>
+    request<ApiHalaqah[]>(`/tahfidz/halaqah${semesterId ? `?semesterId=${semesterId}` : ""}`),
+  createTahfidzHalaqah: (data: { nama: string; muhafizId: string; semesterId?: string }) =>
+    request<ApiHalaqah>("/tahfidz/halaqah", { method: "POST", body: JSON.stringify(data) }),
+  deleteTahfidzHalaqah: (id: string) => request<null>(`/tahfidz/halaqah/${id}`, { method: "DELETE" }),
+  updateHalaqahAnggota: (halaqahId: string, siswaIds: string[]) =>
+    request<{ halaqahId: string; totalAnggota: number }>(`/tahfidz/halaqah/${halaqahId}/anggota`, {
+      method: "PUT",
+      body: JSON.stringify({ siswaIds }),
+    }),
+  tahfidzTargets: (semesterId?: string) =>
+    request<ApiTargetTahfidz[]>(`/tahfidz/target${semesterId ? `?semesterId=${semesterId}` : ""}`),
+  createTahfidzTarget: (data: { semesterId?: string; kelasId?: string | null; siswaId?: string | null; targetAyat: number; keterangan?: string | null }) =>
+    request<ApiTargetTahfidz>("/tahfidz/target", { method: "POST", body: JSON.stringify(data) }),
+  deleteTahfidzTarget: (id: string) => request<null>(`/tahfidz/target/${id}`, { method: "DELETE" }),
+  tahfidzWarnings: (hari?: number) =>
+    request<{ siswa: { id: string; nis: string; nama: string; kelas?: { id: string; nama: string } | null }; terakhirSetor: string | null; hariTanpaSetoran: number | null; alasan: string }[]>(
+      `/tahfidz/peringatan${hari ? `?hari=${hari}` : ""}`
+    ),
+
+  // Notifikasi
+  notifications: () => request<{ items: ApiNotification[]; unreadCount: number }>("/notifikasi"),
+  markNotificationRead: (id: string) => request<ApiNotification>(`/notifikasi/${id}/dibaca`, { method: "PATCH" }),
+  markAllNotificationsRead: () => request<{ updatedCount: number }>("/notifikasi/baca-semua", { method: "PATCH" }),
+  notificationPreferences: () => request<ApiNotificationPref[]>("/notifikasi/preferensi"),
+  updateNotificationPreferences: (items: { jenis: string; aktif: boolean }[]) =>
+    request<any>("/notifikasi/preferensi", { method: "PUT", body: JSON.stringify({ items }) }),
 };

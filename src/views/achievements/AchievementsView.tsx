@@ -112,8 +112,14 @@ export function AchievementsPage({
   return (
     <PageShell
       eyebrow="PRESTASI SISWA"
-      title={role === "admin" ? "Verifikasi Prestasi" : "Pengajuan Prestasi"}
-      desc={role === "admin" ? "Periksa bukti dan verifikasi pengajuan dari Guru." : "Ajukan dan pantau status prestasi siswa."}
+      title="Prestasi"
+      desc={
+        role === "admin"
+          ? "Periksa bukti dan verifikasi pengajuan prestasi dari Guru."
+          : role === "kepsek"
+          ? "Pantau daftar prestasi siswa yang telah diajukan dan diverifikasi."
+          : "Ajukan dan pantau status prestasi siswa."
+      }
       action={role === "guru" && <Button icon="plus" onClick={() => setAdd(true)}>Tambah Prestasi</Button>}
     >
       <div className="stats-grid compact">

@@ -11,7 +11,11 @@ export function useAcademicData(role: Role | null, notify: (message: string, typ
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!role) return;
+    if (!role || role === "ortu") {
+      setStudents([]);
+      setAchievements([]);
+      return;
+    }
     setIsLoading(true);
     setError(null);
     Promise.all([api.students(), api.achievements()])
