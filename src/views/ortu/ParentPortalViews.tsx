@@ -3,7 +3,7 @@ import { api, type ApiNotification, type ApiNotificationPref, type ApiOrtuChild,
 import type { Page } from "../../models/app";
 import type { AcademicPeriod } from "../../utils/period";
 import { MiniChart, StatCard } from "../dashboard/DashboardView";
-import { Badge, Button, Empty, Field, Icon, PageShell } from "../shared";
+import { Badge, Button, CardSkeleton, Empty, Field, Icon, PageShell, StatCardSkeleton } from "../shared";
 import { Peta30Juz } from "../tahfidz/TahfidzView";
 
 function ChildSwitcher({
@@ -122,7 +122,10 @@ export function ParentDashboardView({
       )}
 
       {loading ? (
-        <div className="card"><div className="empty-small">Memuat data anak...</div></div>
+        <div className="stack-form">
+          <StatCardSkeleton count={4} />
+          <CardSkeleton lines={3} />
+        </div>
       ) : !selectedChild ? (
         <div className="card">
           <Empty title="Belum ada anak terhubung" desc="Hubungi admin sekolah untuk menautkan akun Anda dengan data siswa." />
@@ -257,7 +260,7 @@ export function ParentGradesView({
     <PageShell eyebrow="AKADEMIK ANAK" title="Nilai Anak" desc="Rekap nilai mata pelajaran yang telah dipublikasikan.">
       <ChildSwitcher childrenList={childrenList} selectedId={selectedChildId} onSelect={setSelectedChildId} />
       {loading || loadingData ? (
-        <div className="card"><div className="empty-small">Memuat nilai...</div></div>
+        <CardSkeleton lines={4} />
       ) : (
         <div className="dashboard-grid">
           <section className="card table-card">
@@ -322,7 +325,10 @@ export function ParentAttendanceView({
     <PageShell eyebrow="AKADEMIK ANAK" title="Kehadiran Anak" desc="Rekap presensi harian dan riwayat ketidakhadiran.">
       <ChildSwitcher childrenList={childrenList} selectedId={selectedChildId} onSelect={setSelectedChildId} />
       {loading || loadingData ? (
-        <div className="card"><div className="empty-small">Memuat kehadiran...</div></div>
+        <div className="stack-form">
+          <StatCardSkeleton count={4} />
+          <CardSkeleton lines={3} />
+        </div>
       ) : !data ? (
         <div className="card"><Empty title="Data kehadiran belum tersedia" desc="Pilih anak untuk melihat rekap kehadiran." /></div>
       ) : (
@@ -381,7 +387,7 @@ export function ParentAchievementsView({
       <ChildSwitcher childrenList={childrenList} selectedId={selectedChildId} onSelect={setSelectedChildId} />
       <div className="card padded">
         {loading || loadingData ? (
-          <div className="empty-small">Memuat prestasi...</div>
+          <CardSkeleton lines={3} />
         ) : items.length === 0 ? (
           <Empty title="Belum ada prestasi terverifikasi" desc="Prestasi akan tampil setelah diverifikasi admin." />
         ) : (
@@ -426,7 +432,7 @@ export function ParentNotesView({
       <ChildSwitcher childrenList={childrenList} selectedId={selectedChildId} onSelect={setSelectedChildId} />
       <div className="card padded">
         {loading || loadingData ? (
-          <div className="empty-small">Memuat catatan...</div>
+          <CardSkeleton lines={3} />
         ) : items.length === 0 ? (
           <Empty title="Belum ada catatan guru" desc="Belum ada catatan perkembangan yang dibagikan untuk orang tua." />
         ) : (
@@ -488,7 +494,10 @@ export function ParentTahfidzView({
     <PageShell eyebrow="TAHFIDZ" title="Tahfidz Anak" desc="Capaian hafalan Al-Qur'an, peta 30 juz, dan riwayat setoran anak.">
       <ChildSwitcher childrenList={childrenList} selectedId={selectedChildId} onSelect={setSelectedChildId} />
       {loading || loadingData ? (
-        <div className="card padded">Memuat progres tahfidz anak...</div>
+        <div className="stack-form">
+          <StatCardSkeleton count={4} />
+          <CardSkeleton lines={4} />
+        </div>
       ) : !progress ? (
         <div className="card">
           <Empty title="Belum ada data tahfidz" desc="Progres ayat dan riwayat setoran akan tampil setelah setoran dicatat oleh muhafiz." />
@@ -690,7 +699,7 @@ export function NotificationsView({
       <div className="stack-form">
         <div className="card padded">
           {loading ? (
-            <div className="empty-small">Memuat notifikasi...</div>
+            <CardSkeleton lines={3} />
           ) : items.length === 0 ? (
             <Empty title="Belum ada notifikasi" desc="Pemberitahuan baru akan muncul di halaman ini." />
           ) : (

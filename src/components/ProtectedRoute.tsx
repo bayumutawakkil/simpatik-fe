@@ -14,9 +14,15 @@ export function ProtectedRoute({
   isChecking: boolean;
 }) {
   if (isChecking) {
-    // Tampilkan layar kosong selama validasi token berlangsung,
-    // sehingga tidak ada flash redirect yang tidak perlu.
-    return null;
+    return (
+      <div className="auth-loading" role="status" aria-label="Memeriksa sesi">
+        <div className="auth-loading-card">
+          <img className="brand-logo" src="/sdit.png" alt="SIMPATIK" />
+          <div className="auth-loading-spinner" aria-hidden="true" />
+          <span>Memuat ruang kerja...</span>
+        </div>
+      </div>
+    );
   }
 
   if (!role) {

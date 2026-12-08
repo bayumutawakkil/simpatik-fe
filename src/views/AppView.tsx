@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { Toaster, toast } from "sonner";
 import {
   canAccessPage,
   pageToPath,
@@ -8,7 +9,6 @@ import {
   type Page,
   type Role,
   type Student,
-  type Toast,
 } from "../models/app";
 import type { AcademicPeriod } from "../utils/period";
 import type { SessionUser } from "../utils/user";
@@ -72,13 +72,15 @@ export function AppView({
   notify: (message: string, type?: "success" | "error") => void;
   logout: () => void;
 }) {
-  const [toast, setToast] = useState<Toast>(null);
-
   useEffect(() => {
     const onToast = (event: Event) => {
-      const detail = (event as CustomEvent<NonNullable<Toast>>).detail;
-      setToast(detail);
-      window.setTimeout(() => setToast(null), 3000);
+      const detail = (event as CustomEvent<{ message: string; type: "success" | "error" }>).detail;
+      if (!detail?.message) return;
+      if (detail.type === "error") {
+        toast.error(detail.message);
+      } else {
+        toast.success(detail.message);
+      }
     };
     window.addEventListener("simpatik:toast", onToast);
     return () => window.removeEventListener("simpatik:toast", onToast);
@@ -116,18 +118,13 @@ export function AppView({
         onPeriodChange={onPeriodChange}
       >
         {child}
-        {toast && (
-          <div className={`toast ${toast.type}`}>
-            <span>{toast.message}</span>
-            <button type="button" aria-label="Tutup notifikasi" onClick={() => setToast(null)}>×</button>
-          </div>
-        )}
       </AppShell>
     );
   };
 
   return (
-    <Routes>
+    <>
+      <Routes>
       {/* Halaman login — publik */}
       <Route path="/login" element={<Login onLogin={onLogin} />} />
 
@@ -291,5 +288,13 @@ export function AppView({
       <Route path="/" element={<Navigate to={defaultPath} replace />} />
       <Route path="*" element={<Navigate to={defaultPath} replace />} />
     </Routes>
+    <Toaster
+      position="bottom-right"
+      richColors
+      closeButton
+      expand={false}
+      toastOptions={{ duration: 3500 }}
+    />
+    </>
   );
 }

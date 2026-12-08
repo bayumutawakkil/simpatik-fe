@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { api, type ApiMonitoringIndicator } from "../../api";
 import type { Achievement, Page, Role, Student } from "../../models/app";
 import { formatTodayIndonesian, getCurrentAcademicPeriod, type AcademicPeriod } from "../../utils/period";
 import { getUserFirstName, readStoredUser, type SessionUser } from "../../utils/user";
-import { Badge, Button, Icon } from "../shared";
+import { Badge, Button, Icon, Skeleton } from "../shared";
 
 export type ChartPoint = { label: string; value: number };
 
@@ -32,6 +32,26 @@ export function StatCard({
   );
 }
 
+function buildSmoothLinePath(coords: { x: number; y: number }[]) {
+  if (coords.length === 0) return "";
+  if (coords.length === 1) return `M${coords[0].x} ${coords[0].y}`;
+  if (coords.length === 2) return `M${coords[0].x} ${coords[0].y} L${coords[1].x} ${coords[1].y}`;
+
+  let path = `M${coords[0].x} ${coords[0].y}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[Math.max(0, i - 1)];
+    const p1 = coords[i];
+    const p2 = coords[i + 1];
+    const p3 = coords[Math.min(coords.length - 1, i + 2)];
+    const cp1x = Math.round((p1.x + (p2.x - p0.x) / 6) * 10) / 10;
+    const cp1y = Math.round((p1.y + (p2.y - p0.y) / 6) * 10) / 10;
+    const cp2x = Math.round((p2.x - (p3.x - p1.x) / 6) * 10) / 10;
+    const cp2y = Math.round((p2.y - (p3.y - p1.y) / 6) * 10) / 10;
+    path += ` C${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+  }
+  return path;
+}
+
 export function MiniChart({
   type = "line",
   data = [],
@@ -39,6 +59,9 @@ export function MiniChart({
   type?: "line" | "bar";
   data?: ChartPoint[];
 }) {
+  const gradId = useId().replace(/:/g, "");
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
   if (!data.length) {
     return <div className="empty-small">Belum ada data grafik untuk ditampilkan.</div>;
   }
@@ -48,9 +71,25 @@ export function MiniChart({
       <div className="bar-chart">
         {data.map((point, index) => {
           const clamped = Math.max(8, Math.min(100, Math.round(point.value)));
+          const isActive = hoveredIndex === index;
           return (
-            <div key={`${point.label}-${index}`} title={`${point.label}: ${point.value}`}>
-              <span style={{ height: `${clamped}%` }} />
+            <div
+              key={`${point.label}-${index}`}
+              className={`bar-col ${isActive ? "active" : ""}`}
+              title={`${point.label}: ${point.value}%`}
+              tabIndex={0}
+              onMouseEnter={() => setHoveredIndex(index)}
+              onMouseLeave={() => setHoveredIndex(null)}
+              onFocus={() => setHoveredIndex(index)}
+              onBlur={() => setHoveredIndex(null)}
+            >
+              <span className="bar-value">{Math.round(point.value)}</span>
+              <div className="bar-track">
+                <span
+                  className="bar-fill"
+                  style={{ height: `${clamped}%`, animationDelay: `${index * 40}ms` }}
+                />
+              </div>
               <small>{point.label.slice(0, 6)}</small>
             </div>
           );
@@ -61,32 +100,108 @@ export function MiniChart({
 
   const width = 500;
   const height = 150;
+  const padX = 16;
+  const padTop = 16;
+  const padBottom = 18;
   const maxVal = 100;
   const minVal = 0;
+
   const coords = data.map((point, index) => {
-    const x = data.length === 1 ? width / 2 : (index / (data.length - 1)) * width;
+    const x =
+      data.length === 1
+        ? width / 2
+        : padX + (index / (data.length - 1)) * (width - padX * 2);
     const clamped = Math.max(minVal, Math.min(maxVal, point.value));
-    const y = height - 15 - ((clamped - minVal) / (maxVal - minVal)) * (height - 30);
-    return { x: Math.round(x), y: Math.round(y), label: point.label };
+    const y =
+      height -
+      padBottom -
+      ((clamped - minVal) / (maxVal - minVal)) * (height - padTop - padBottom);
+    return {
+      x: Math.round(x),
+      y: Math.round(y),
+      label: point.label,
+      value: point.value,
+    };
   });
 
-  const linePath = coords.map((c, idx) => `${idx === 0 ? "M" : "L"}${c.x} ${c.y}`).join(" ");
+  const linePath = buildSmoothLinePath(coords);
   const areaPath =
     coords.length > 0
-      ? `${linePath} L${coords[coords.length - 1].x} ${height} L${coords[0].x} ${height} Z`
+      ? `${linePath} L${coords[coords.length - 1].x} ${height - padBottom} L${coords[0].x} ${height - padBottom} Z`
       : "";
+  const activePoint = hoveredIndex !== null ? coords[hoveredIndex] : null;
+  const gridLevels = [100, 50, 0];
 
   return (
-    <div className="line-chart">
+    <div className="line-chart" onMouseLeave={() => setHoveredIndex(null)}>
+      {activePoint && (
+        <div
+          className="chart-tooltip"
+          style={{ left: `${Math.min(84, Math.max(16, (activePoint.x / width) * 100))}%` }}
+          role="status"
+        >
+          <span>{activePoint.label}</span>
+          <strong>{activePoint.value}</strong>
+        </div>
+      )}
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
         <defs>
-          <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#137a5a" stopOpacity=".2" />
-            <stop offset="1" stopColor="#137a5a" stopOpacity="0" />
+          <linearGradient id={`chart-grad-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {areaPath && <path className="area" d={areaPath} />}
+        {gridLevels.map((lvl) => {
+          const y = Math.round(
+            height -
+              padBottom -
+              ((lvl - minVal) / (maxVal - minVal)) * (height - padTop - padBottom)
+          );
+          return (
+            <g key={lvl}>
+              <line
+                className="chart-grid-line"
+                x1={padX}
+                y1={y}
+                x2={width - padX}
+                y2={y}
+              />
+              <text className="chart-axis-label" x={0} y={y + 3}>
+                {lvl}
+              </text>
+            </g>
+          );
+        })}
+        {areaPath && <path className="area" fill={`url(#chart-grad-${gradId})`} d={areaPath} />}
         {linePath && <path className="line" d={linePath} />}
+        {activePoint && (
+          <line
+            className="chart-crosshair"
+            x1={activePoint.x}
+            y1={padTop}
+            x2={activePoint.x}
+            y2={height - padBottom}
+          />
+        )}
+        {coords.map((c, idx) => (
+          <g
+            key={`${c.label}-${idx}`}
+            className="line-point-group"
+            tabIndex={0}
+            aria-label={`${c.label}: ${c.value}`}
+            onMouseEnter={() => setHoveredIndex(idx)}
+            onFocus={() => setHoveredIndex(idx)}
+            onBlur={() => setHoveredIndex(null)}
+          >
+            <circle cx={c.x} cy={c.y} r={14} fill="transparent" />
+            <circle
+              className={`line-point ${hoveredIndex === idx ? "active" : ""}`}
+              cx={c.x}
+              cy={c.y}
+              r={hoveredIndex === idx ? 5.5 : 3.5}
+            />
+          </g>
+        ))}
       </svg>
       <div className="chart-labels">
         {coords.slice(0, 6).map((c, idx) => (
@@ -266,7 +381,13 @@ export function Dashboard({
           </div>
           <Badge status={`Rata-rata ${currentAverage}`} />
         </div>
-        <MiniChart data={gradeChartData} />
+        {loading && !gradeChartData.length ? (
+          <div className="chart-skeleton">
+            <Skeleton height={134} radius={10} />
+          </div>
+        ) : (
+          <MiniChart data={gradeChartData} />
+        )}
         <div className="chart-summary">
           <div><span>Rata-rata terkini</span><strong>{currentAverage}</strong></div>
           <div><span>Nilai tertinggi</span><strong>{highestAverage || "–"}</strong></div>
@@ -281,7 +402,13 @@ export function Dashboard({
           </div>
           <Badge status={lowAttendanceCount > 0 ? "Perlu Perhatian" : "Stabil"} />
         </div>
-        <MiniChart type="bar" data={attendanceChartData} />
+        {loading && !attendanceChartData.length ? (
+          <div className="chart-skeleton">
+            <Skeleton height={134} radius={10} />
+          </div>
+        ) : (
+          <MiniChart type="bar" data={attendanceChartData} />
+        )}
         <div className="chart-summary">
           <div><span>Rata-rata hadir</span><strong>{avgAttendance}%</strong></div>
           <div><span>Target kehadiran</span><strong>≥ 75%</strong></div>

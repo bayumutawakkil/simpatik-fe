@@ -60,6 +60,23 @@ const ortuMenu: MenuItem[] = [
   { page: "notifikasi", icon: "bell", group: "INFORMASI" },
 ];
 
+const ortuBottomNav: { page: Page; label: string; icon: string }[] = [
+  { page: "dashboard-ortu", label: "Beranda", icon: "grid" },
+  { page: "nilai-anak", label: "Nilai", icon: "book" },
+  { page: "tahfidz-anak", label: "Tahfidz", icon: "sparkles" },
+  { page: "kehadiran-anak", label: "Hadir", icon: "calendar" },
+  { page: "rapor-anak", label: "Rapor", icon: "file" },
+];
+
+function readSavedTheme(): "light" | "dark" {
+  try {
+    const saved = localStorage.getItem("simpatik_theme");
+    return saved === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
 export function AppShell({
   role,
   user,
@@ -81,6 +98,7 @@ export function AppShell({
 }) {
   const [sidebar, setSidebar] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">(readSavedTheme);
   const notifRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -93,6 +111,15 @@ export function AppShell({
   const availablePeriods = periodOptions ?? getAvailableAcademicPeriods();
 
   const [notifications, setNotifications] = useState<ApiNotification[]>([]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("simpatik_theme", theme);
+    } catch {
+      // Abaikan jika penyimpanan browser tidak tersedia
+    }
+  }, [theme]);
 
   useEffect(() => {
     if (typeof api.notifications !== "function") return;
@@ -125,8 +152,13 @@ export function AppShell({
   const title = getPageLabel(page, role);
   let lastGroup = "";
 
+  const handlePeriodChange = (value: string) => {
+    const next = availablePeriods.find((item) => item.value === value);
+    if (next) onPeriodChange?.(next);
+  };
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${role === "ortu" ? "has-bottom-nav" : ""}`}>
       <aside className={`sidebar ${sidebar ? "open" : ""}`} aria-label="Navigasi utama">
         <div className="sidebar-brand">
           <img className="brand-logo" src="/sdit.png" alt="Yayasan Ishlahul Ummah" />
@@ -134,8 +166,13 @@ export function AppShell({
             <strong>SIMPATIK</strong>
             <span>Yayasan Ishlahul Ummah</span>
           </div>
-          <button type="button" className="sidebar-close" aria-label="Tutup menu" onClick={() => setSidebar(false)}>
-            ×
+          <button
+            type="button"
+            className="sidebar-close"
+            aria-label="Tutup menu"
+            onClick={() => setSidebar(false)}
+          >
+            <Icon name="x" size={18} />
           </button>
         </div>
         <div className="role-card">
@@ -146,6 +183,20 @@ export function AppShell({
             <span>{displayName !== roleLabel ? `Masuk sebagai · ${roleLabel}` : "Masuk sebagai"}</span>
             <strong>{displayName}</strong>
           </div>
+        </div>
+        <div className="sidebar-period">
+          <label htmlFor="mobile-period-select">Tahun Ajaran / Semester</label>
+          <select
+            id="mobile-period-select"
+            value={activePeriod.value}
+            onChange={(event) => handlePeriodChange(event.target.value)}
+          >
+            {availablePeriods.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
         </div>
         <nav aria-label="Menu">
           {menu.map((item) => {
@@ -182,7 +233,13 @@ export function AppShell({
       <div className="main-shell">
         <header className="topbar">
           <div className="topbar-left">
-            <button type="button" className="menu-button" aria-label="Buka menu" aria-expanded={sidebar} onClick={() => setSidebar(true)}>
+            <button
+              type="button"
+              className="menu-button"
+              aria-label="Buka menu"
+              aria-expanded={sidebar}
+              onClick={() => setSidebar(true)}
+            >
               <Icon name="menu" />
             </button>
             <div className="breadcrumb">
@@ -197,16 +254,24 @@ export function AppShell({
               <select
                 id="period-select"
                 value={activePeriod.value}
-                onChange={(event) => {
-                  const next = availablePeriods.find((item) => item.value === event.target.value);
-                  if (next) onPeriodChange?.(next);
-                }}
+                onChange={(event) => handlePeriodChange(event.target.value)}
               >
                 {availablePeriods.map((item) => (
-                  <option key={item.value} value={item.value}>{item.label}</option>
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
                 ))}
               </select>
             </div>
+            <button
+              type="button"
+              className="notification theme-toggle"
+              aria-label={theme === "dark" ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
+              title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+              onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
+            </button>
             <div className="notification-wrap" ref={notifRef}>
               <button
                 type="button"
@@ -223,9 +288,49 @@ export function AppShell({
                 <div className="notification-popover" role="region" aria-label="Daftar notifikasi">
                   <div className="notification-popover-head">
                     <span>Notifikasi</span>
+                    {unreadNotifications.length > 0 && (
+                      <span className="notif-count-pill">{unreadNotifications.length} belum dibaca</span>
+                    )}
                   </div>
                   {notifications.length > 0 ? (
-                    <div className="notification-popover-empty">{notifications[0].judul}</div>
+                    <>
+                      <div className="notification-list">
+                        {notifications.slice(0, 5).map((item) => (
+                          <div
+                            key={item.id}
+                            className={`notification-item ${item.dibacaAt ? "" : "unread"}`}
+                          >
+                            <span className="notification-unread-dot" aria-hidden="true" />
+                            <div className="notification-item-body">
+                              <strong>{item.judul}</strong>
+                              {item.isi && <p>{item.isi}</p>}
+                              {item.createdAt && (
+                                <small>
+                                  {new Date(item.createdAt).toLocaleDateString("id-ID", {
+                                    day: "numeric",
+                                    month: "short",
+                                  })}
+                                </small>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      {role === "ortu" && (
+                        <div className="notification-popover-foot">
+                          <button
+                            type="button"
+                            className="text-btn"
+                            onClick={() => {
+                              setNotifOpen(false);
+                              navigate(pageToPath.notifikasi);
+                            }}
+                          >
+                            Lihat semua notifikasi <Icon name="arrow" size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <div className="notification-popover-empty">Belum ada notifikasi</div>
                   )}
@@ -246,11 +351,27 @@ export function AppShell({
                 <strong>{displayName}</strong>
                 <span>{roleLabel}</span>
               </div>
-              <span aria-hidden="true">⌄</span>
+              <span className="user-chevron" aria-hidden="true">
+                <Icon name="chevron-down" size={15} />
+              </span>
             </button>
           </div>
         </header>
         <main className="content">{children}</main>
+        {role === "ortu" && (
+          <nav className="mobile-bottom-nav" aria-label="Navigasi cepat mobile">
+            {ortuBottomNav.map((item) => (
+              <NavLink
+                key={item.page}
+                to={pageToPath[item.page]}
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                <Icon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </div>
     </div>
   );

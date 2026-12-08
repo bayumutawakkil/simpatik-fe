@@ -79,6 +79,11 @@ export function Login({ onLogin }: { onLogin: (role: Role, user?: SessionUser) =
           <span className="login-kicker">Sistem informasi terpadu</span>
           <h1>Pendidikan lebih terarah, dalam satu ruang kerja.</h1>
           <p>Kelola data akademik, pantau perkembangan siswa, dan buat keputusan dengan lebih mudah.</p>
+          <div className="login-highlights" aria-label="Fitur utama">
+            <span><Icon name="edit" size={14} /> Penilaian &amp; Rapor</span>
+            <span><Icon name="sparkles" size={14} /> Tahfidz 30 Juz</span>
+            <span><Icon name="users" size={14} /> Portal Orang Tua</span>
+          </div>
         </div>
         <div className="login-location">Kota Sawahlunto, Sumatera Barat</div>
       </div>
@@ -141,7 +146,7 @@ export function Login({ onLogin }: { onLogin: (role: Role, user?: SessionUser) =
                   aria-pressed={show}
                   onClick={() => setShow(!show)}
                 >
-                  <Icon name="eye" />
+                  <Icon name={show ? "eye-off" : "eye"} size={17} />
                 </button>
               </div>
             </Field>
@@ -151,7 +156,7 @@ export function Login({ onLogin }: { onLogin: (role: Role, user?: SessionUser) =
                 <span>{error}</span>
               </div>
             )}
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" loading={loading}>
               {loading ? "Memeriksa akun..." : "Masuk ke SIMPATIK"}
             </Button>
           </form>
